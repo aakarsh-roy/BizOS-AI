@@ -33,7 +33,6 @@ const hi: Strings = {
   helpful: "यह जवाब काम आया",
   notHelpful: "यह जवाब काम नहीं आया",
   person: "टीम से बात करें",
-  wantPerson: "मुझे टीम के किसी व्यक्ति से बात करनी है",
   handoffFailed: "अभी टीम से संपर्क नहीं हो सका। अपनी जानकारी छोड़ दें, टीम जवाब देगी।",
   book: "समय बुक करें",
   whatsapp: "WhatsApp",

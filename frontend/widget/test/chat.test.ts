@@ -29,7 +29,7 @@ function setup(turns: Turn[], messages: Transport["messages"] = async () => ({ m
     },
     messages: (c, after) => (log.push(`messages:${after}`), messages(c, after)),
     feedback: async () => {},
-    handoff: async () => (log.push("handoff"), { status: "waiting", message: "We asked the team" }),
+    handoff: async () => (log.push("handoff"), { conversation_id: "c1", status: "waiting", message: "We asked the team" }),
     contact: async () => ({ reference: "T-1" }),
     reset: async () => {},
     deleteMe: async () => {},
@@ -170,17 +170,19 @@ test("syncing twice adds nothing twice", async () => {
 test("a reply lands after the note that announced it", async () => {
   const x = setup([(on) => [start, delta("Sure"), done].forEach(on)],
     async () => ({ messages: [server("a1", "agent", "Hello")], status: "human" }));
+  await x.chat.send("Hi");
   await x.chat.handoff(false);
   await x.chat.sync();
   assert.deepEqual(x.texts().slice(1), ["bot:Sure", "system:We asked the team", "agent:Hello"]);
   x.chat.dispose();
 });
 
-test("handoff without a conversation starts one first", async () => {
+test("handoff before the first message lets the server start the conversation", async () => {
   const x = setup([(on) => [start, delta("Sure"), done].forEach(on)]);
   await x.chat.handoff(false);
-  assert.deepEqual(x.log.slice(0, 2), ["chat", "handoff"]);
-  assert.equal(x.sent[0].message, en.wantPerson);
+  assert.equal(x.log[0], "handoff");
+  assert.equal(x.sent.length, 0);
+  assert.equal(x.chat.conversationId, "c1");
   assert.equal(x.chat.status, "waiting");
   x.chat.dispose();
 });

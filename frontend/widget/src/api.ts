@@ -24,7 +24,7 @@ export interface Transport {
   chat(body: () => ChatRequest, onEvent: (e: StreamEvent) => void, signal: AbortSignal): Promise<void>;
   messages(conversationId: string, after?: string): Promise<{ messages: ServerMessage[]; status: ConversationStatus }>;
   feedback(messageId: string, rating: Rating): Promise<unknown>;
-  handoff(conversationId: string): Promise<{ status: ConversationStatus; message: string }>;
+  handoff(conversationId?: string): Promise<{ conversation_id: string; status: ConversationStatus; message: string }>;
   contact(details: ContactDetails, conversationId?: string): Promise<{ reference: string }>;
   reset(): Promise<unknown>;
   deleteMe(): Promise<unknown>;
@@ -153,8 +153,8 @@ export class Api implements Transport {
   feedback(message_id: string, rating: Rating) {
     return this._json("POST", "/widget/feedback", () => ({ message_id, rating }));
   }
-  handoff(conversation_id: string) {
-    return this._json<{ status: ConversationStatus; message: string }>("POST", "/widget/handoff", () => ({ conversation_id }));
+  handoff(conversation_id?: string) {
+    return this._json<{ conversation_id: string; status: ConversationStatus; message: string }>("POST", "/widget/handoff", () => ({ conversation_id }));
   }
   contact(details: ContactDetails, conversation_id?: string) {
     return this._json<{ reference: string }>("POST", "/widget/contact", () => ({

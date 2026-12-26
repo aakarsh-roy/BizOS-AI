@@ -14,7 +14,7 @@ export function previewTransport(t: Strings): Transport {
     },
     messages: async () => ({ messages: [], status: "bot" }),
     feedback: async () => {},
-    handoff: async () => ({ status: "waiting", message: t.waiting }),
+    handoff: async () => ({ conversation_id: "preview", status: "waiting", message: t.waiting }),
     contact: async () => ({ reference: "T-1001" }),
     reset: async () => {},
     deleteMe: async () => {},

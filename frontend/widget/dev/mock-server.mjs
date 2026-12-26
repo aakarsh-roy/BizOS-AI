@@ -203,7 +203,7 @@ const api = http.createServer(async (req, res) => {
         c.status = "human";
         c.messages.push(message("agent", "Hello, this is Priya. How can I help?", { author: "Priya" }));
       }, 3000);
-      return send(res, 200, { status: "waiting", message: "We have let the team know. Someone will join shortly." });
+      return send(res, 200, { conversation_id: c.id, status: "waiting", message: "We have let the team know. Someone will join shortly." });
     case "POST /widget/contact":
       if (/invalid/.test(body.email)) return error(res, 422, "validation", "Please check the form.", { email: "This email address does not exist." });
       return send(res, 200, { reference: "T-1043" });

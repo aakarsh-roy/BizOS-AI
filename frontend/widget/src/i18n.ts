@@ -31,7 +31,6 @@ export const en = {
   helpful: "This answer was helpful",
   notHelpful: "This answer was not helpful",
   person: "Talk to a person",
-  wantPerson: "I would like to talk to a person",
   handoffFailed: "We could not reach the team just now. Leave your details and they will reply.",
   book: "Book a time",
   whatsapp: "WhatsApp",

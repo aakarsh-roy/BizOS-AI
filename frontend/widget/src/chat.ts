@@ -401,15 +401,11 @@ export class Chat {
   async handoff(away: boolean) {
     if (this.busy || this.status === "waiting" || this.status === "human") return;
     if (away) return this._hooks.form("away");
-    if (!this.conversationId) {
-      // The handoff call needs a conversation, and the first message creates it.
-      await this.send(this._t.wantPerson);
-      if (!this.conversationId || this.status !== "bot" || this.messages.some((m) => m.error)) return;
-    }
     this.busy = true;
     this._hooks.state();
     try {
       const res = await this._api.handoff(this.conversationId);
+      this.conversationId = res.conversation_id;
       if (res.message) this.note(res.message);
       this._setStatus(res.status);
       this._hooks.event("handoff_requested");
