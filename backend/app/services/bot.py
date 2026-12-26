@@ -69,7 +69,7 @@ def widget_config(bot: dict, workspace: dict, away: str | None) -> dict:
     base = s.app_url
     if v["appearance"]["logo_url"]:
         v["appearance"]["logo_url"] = base + v["appearance"]["logo_url"]
-    can_hide = plan_of(workspace).id in ("growth", "unlimited")
+    can_hide = plan_of(workspace).hide_brand
     powered = {"text": s.BRAND_POWERED_BY_TEXT or f"Powered by {s.BRAND_NAME}", "url": s.BRAND_POWERED_BY_URL or base}
     return {k: v[k] for k in ("name", "welcome_message", "appearance", "suggested_questions", "greeting", "consent", "actions", "booking_url", "whatsapp_number")} | {
         "powered_by": powered if bot["show_powered_by"] or not can_hide else None,

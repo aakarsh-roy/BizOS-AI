@@ -62,6 +62,7 @@ async def list_webhooks(ctx: Ctx = Depends(member("admin"))):
 async def add_webhook(body: NewWebhook, ctx: Ctx = Depends(member("admin"))):
     if await ctx.db.webhooks.count({}) >= 10:
         raise ApiError("You can have up to 10 connections.")
+    await usage.check_room(ctx.db, "integrations")
     await _check_hook(body.url)
     secret = f"whsec_{secrets.token_urlsafe(24)}"
     doc = {"url": body.url, "events": list(dict.fromkeys(body.events)), "active": True, "secret": secret, "last_status": None, "created_at": now()}
@@ -121,6 +122,7 @@ async def list_keys(ctx: Ctx = Depends(member("admin"))):
 async def add_key(body: NewKey, ctx: Ctx = Depends(member("admin"))):
     if await ctx.db.api_keys.count({}) >= 10:
         raise ApiError("You can have up to 10 keys. Delete one you no longer use.")
+    await usage.check_room(ctx.db, "integrations")
     key = f"bk_{secrets.token_urlsafe(32)}"
     doc = {"name": body.name, "prefix": key[:9], "key_hash": digest(key), "created_at": now(), "last_used_at": None}
     doc["_id"] = await ctx.db.api_keys.insert(doc)

@@ -91,6 +91,8 @@ async def add_website(body: Website, ctx: Ctx = Depends(member("admin"))):
         await check_url(body.url)
     except (BlockedAddress, FetchError) as exc:
         raise ApiError(str(exc), code="invalid_input", status=422, fields={"url": str(exc)}) from None
+    if body.resync != "off":
+        await usage.check_room(ctx.db, "resync")
     existing = await ctx.db.sources.find_one({"type": "website", "url": body.url})
     if existing:
         raise Conflict("This website is already in your knowledge. Use Refresh to read it again.", fields={"url": "Already added."})
@@ -129,6 +131,8 @@ async def edit_source(source_id: str, body: EditSource, ctx: Ctx = Depends(membe
     if body.resync:
         if src["type"] != "website":
             raise ApiError("Only websites can be refreshed on a schedule.")
+        if body.resync != "off":
+            await usage.check_room(ctx.db, "resync")
         changes |= {"resync": body.resync, "next_sync_at": now() + EVERY[body.resync] if body.resync in EVERY else None}
     return {"source": source_view(await ctx.db.sources.update_by_id(source_id, {"$set": changes}) if changes else src)}
 

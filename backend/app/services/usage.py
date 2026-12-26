@@ -45,6 +45,10 @@ async def check_room(db: TenantDB, what: str) -> None:
     plan = plan_of(await db.workspace())
     if what == "sources" and plan.sources and await db.sources.count({}) >= plan.sources:
         raise LimitReached(f"Your plan includes {plan.sources} knowledge items. Remove one or upgrade to add more.")
+    if what == "resync" and not plan.resync:
+        raise LimitReached("Automatic refresh is part of the Starter plan. You can still refresh by hand.")
+    if what == "integrations" and not plan.integrations:
+        raise LimitReached("Connecting other tools is part of the Growth plan.")
     if what == "members" and plan.members:
         used = await db.members.count({}) + await db.invites.count({"expires_at": {"$gt": now()}})
         if used >= plan.members:

@@ -312,10 +312,22 @@ async def test_test_checkout_and_plan_limits(alice, monkeypatch):
     assert (await alice.post("/api/billing/checkout", json={"plan": "unlimited"})).status_code == 422
     await alice.post("/api/billing/test-complete", json={"plan": "starter"})
     b = (await alice.get("/api/billing")).json()
-    assert b["plan"] == "starter" and b["usage"]["limit"] == 1500 and b["test_mode"] is True
+    assert b["plan"] == "starter" and b["usage"]["limit"] == 1000 and b["test_mode"] is True
     assert (await alice.post("/api/team/invites", json={"email": "q@example.com", "role": "agent"})).status_code == 201
+    assert (await alice.post("/api/api-keys", json={"name": "k"})).status_code == 402
     await alice.post("/api/billing/cancel")
     assert (await alice.get("/api/billing")).json()["plan"] == "free"
+    assert (await alice.post("/api/knowledge/websites", json={"url": "http://127.0.0.1:9/", "resync": "daily"})).status_code == 402
+
+
+def test_public_prices_match_enforced_limits():
+    import re
+    from pathlib import Path
+
+    from app.services.plans import PLANS
+    page = (Path(__file__).parents[2] / "frontend/lib/pricing.ts").read_text()
+    shown = {i: (price, int(n)) for i, price, n in re.findall(r'id: "(\w+)".*?price: "([^"]+)".*?repliesPerMonth: (\d+)', page, re.S)}
+    assert shown == {p.id: (p.price_label.split(" ")[0], p.ai_replies) for p in PLANS.values() if p.public}
 
 
 def stripe_event(ws, status="active", kind="customer.subscription.updated", eid="evt_1", plan="growth"):
