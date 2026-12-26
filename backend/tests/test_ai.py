@@ -141,6 +141,15 @@ async def test_missing_citation_is_added(alice, live):
     assert next(e for e in out if e["type"] == "sources")["items"] and out[-1]["answered"] is True
 
 
+@pytest.mark.parametrize("reply,answered", [
+    (f"{NO_ANSWER} Sorry, riders must be 16 or older to rent a bike.", True), (f"{NO_ANSWER} I don't have information about that. Riders must be 16 or older to rent.", False)])
+async def test_a_grounded_no_is_an_answer(alice, live, reply, answered):
+    await alice.teach("How old must I be to rent a bike?", "Riders must be 16 or older to rent a bike.")
+    live(reply)
+    out = await (await visit(alice)).say("Can my 12 year old rent a bike?")
+    assert out[-1]["answered"] is answered and bool([e for e in out if e["type"] == "sources"]) is answered
+
+
 async def test_retry_then_fallback_model(alice, live):
     script = live(503, httpx.ConnectTimeout("slow"), "Hello there, how can I help?")
     out = await (await visit(alice)).say("hello")

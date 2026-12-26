@@ -79,19 +79,27 @@ def _citation(n: int, h: Hit) -> dict:
     return {"n": n, "title": h.title, "url": h.url, "excerpt": excerpt, "type": h.type}
 
 
+_UNSURE = re.compile(r"(don.?t|do not|cannot|can.?t|couldn.?t) (have|find|see|confirm|know)|no (information|details|mention)|not (sure|mentioned|listed)|unable to"
+                     r"|jaankari nahi|nahi pata|जानकारी नहीं|पता नहीं", re.I)
+
+
 def _attribute(text: str, question: str, hits: list[Hit]) -> list[int]:
-    """If the model forgot its citation marks, link the passage that shares most words with one of its sentences."""
+    """If the model forgot its citation marks, link each sentence to the passage it shares most words and figures with."""
     have = [set(tokenize(f"{h.title} {h.heading} {h.text}")) for h in hits]
-    asked, best = set(keywords(question)), (0.0, 0)
+    asked, found = set(keywords(question)), []
     for sentence in re.split(r"(?<=[.!?।])\s+|\n+", text):
         words = set(keywords(sentence))
         if len(words) < 4:
             words |= asked  # "No, we are closed." only makes sense together with the question
         if len(words) < 3 or sentence.rstrip().endswith("?"):
             continue
-        for i, known in enumerate(have, 1):
-            best = max(best, (len(words & known) / len(words) - i / 1000, i))
-    return [best[1]] if best[0] >= 0.55 else []
+        figures = {w for w in words if w.isdigit()} - asked
+        # Sharing a figure that the visitor did not mention is strong evidence.
+        scores = [(len(words & known) / len(words) + 0.15 * min(len(figures & known), 2) - i / 1000, i) for i, known in enumerate(have, 1)]
+        best = max(scores, default=(0.0, 0))
+        if best[0] >= 0.55 and best[1] not in found:
+            found.append(best[1])
+    return found[:3]
 
 
 async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
@@ -155,7 +163,8 @@ async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
         yield {"type": "delta", "text": tail}
 
     result.blocked, result.actions, result.handoff = safe.blocked, ctx.actions, ctx.handoff_requested
-    declined = safe.declined
+    # "No, riders must be 16" is an answer. Small models sometimes mark such a "no" as missing information.
+    declined = safe.declined and not (not _UNSURE.search(safe.output) and _attribute(safe.output, result.query, ctx.hits))
     if safe.blocked:
         log.info("unsupported claim held back", extra={"claims": safe.blocked[:5]})
         if not safe.cited and not ctx.actions and not _attribute(safe.output, result.query, ctx.hits):
