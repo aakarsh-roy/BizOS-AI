@@ -188,7 +188,10 @@ export function ConversationView({ id, onBack, onChanged, onDeleted }: Conversat
                   />
                   <div className="mx-auto mt-2 flex max-w-3xl flex-wrap gap-2">
                     <Button size="sm" variant="secondary" disabled={change.pending} onClick={() => run("handback")}>
-                      <Undo2 aria-hidden="true" /> Hand back<span className="max-sm:hidden"> to the chatbot</span>
+                      <Undo2 aria-hidden="true" />
+                      <span>
+                        Hand back<span className="max-sm:hidden"> to the chatbot</span>
+                      </span>
                     </Button>
                     <Button size="sm" variant="secondary" disabled={change.pending} onClick={() => run("close")}>
                       <Check aria-hidden="true" /> Close chat

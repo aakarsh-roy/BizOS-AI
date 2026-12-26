@@ -1,21 +1,16 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useSession } from "@/components/app/session";
+import { useToast } from "@/components/ui/toast";
 import { useAction } from "@/hooks/use-action";
 import { useApi } from "@/hooks/use-api";
 import { api, ApiError, errorMessage, isAbort } from "@/lib/api";
 import { mergeMessages } from "@/lib/inbox";
+import { replies, type Outgoing } from "@/lib/replies";
 import type { Conversation, ConversationDetail, ConversationStatus, Message } from "@/types";
 
 const CHECK_EVERY_MS = 2_500;
-
-/** A reply that is on its way, or that did not get through. */
-export interface Outgoing {
-  key: number;
-  text: string;
-  error: string | null;
-}
 
 export type ConversationChange = "takeover" | "handback" | "close" | "reopen";
 
@@ -26,12 +21,17 @@ export type ConversationChange = "takeover" | "handback" | "close" | "reopen";
  */
 export function useConversation(id: string, onChanged: () => void) {
   const { user } = useSession();
+  const toast = useToast();
   const { data, error, reload, mutate } = useApi<ConversationDetail>(`/conversations/${id}`, {
     keepPreviousData: false,
     refreshInterval: 20_000,
   });
   const [extra, setExtra] = useState<Message[]>([]);
-  const [outgoing, setOutgoing] = useState<Outgoing[]>([]);
+  const outgoing = useSyncExternalStore(
+    replies.subscribe,
+    () => replies.get(id),
+    () => replies.get(id),
+  );
   const [offline, setOffline] = useState(false);
   const messages = useMemo(() => mergeMessages(extra, data?.messages ?? []), [extra, data]);
 
@@ -39,9 +39,13 @@ export function useConversation(id: string, onChanged: () => void) {
   useEffect(() => {
     latest.current = { after: messages.at(-1)?.id, status: data?.conversation.status, onChanged };
   });
-  const sending = useRef(0);
-  const nextKey = useRef(1);
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+    };
+  }, []);
 
   const fetchNew = useCallback(
     async (signal?: AbortSignal) => {
@@ -63,13 +67,13 @@ export function useConversation(id: string, onChanged: () => void) {
     const check = async () => {
       clearTimeout(timer);
       // Waiting for our own reply to be stored, so it is never shown twice.
-      if (document.visibilityState === "visible" && sending.current === 0) {
+      if (document.visibilityState === "visible" && !replies.sending(id)) {
         try {
           const result = await fetchNew(controller.signal);
           if (controller.signal.aborted) return;
           failures = 0;
           setOffline(false);
-          if (sending.current === 0) {
+          if (!replies.sending(id)) {
             if (result.messages.length > 0) setExtra((current) => mergeMessages(current, result.messages));
             const known = latest.current.after;
             const noted = result.messages.some((message) => message.id !== known && (message.role === "system" || message.actions.length > 0));
@@ -97,15 +101,14 @@ export function useConversation(id: string, onChanged: () => void) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [fetchNew, loaded, reload]);
+  }, [fetchNew, id, loaded, reload]);
 
   const deliver = useCallback(
     (item: Outgoing) => {
-      sending.current += 1;
       const run = async () => {
         const done = (message: Message) => {
           setExtra((current) => mergeMessages(current, [message]));
-          setOutgoing((all) => all.filter(({ key }) => key !== item.key));
+          replies.remove(id, item.key);
         };
         const lastKnown = latest.current.after;
         try {
@@ -126,35 +129,29 @@ export function useConversation(id: string, onChanged: () => void) {
               .catch(() => undefined);
             if (stored) return done(stored);
           }
-          setOutgoing((all) => all.map((other) => (other.key === item.key ? { ...other, error: errorMessage(failure) } : other)));
-        } finally {
-          sending.current -= 1;
+          replies.setError(id, item.key, errorMessage(failure));
+          if (!open.current) toast.error("A reply was not sent. Open that chat again to send it.");
         }
       };
-      // One after the other, so replies keep their order.
-      queue.current = queue.current.then(run);
+      replies.enqueue(id, run);
     },
-    [fetchNew, id, reload, user.name],
+    [fetchNew, id, reload, toast, user.name],
   );
 
   const send = useCallback(
-    (text: string) => {
-      const item: Outgoing = { key: nextKey.current++, text, error: null };
-      setOutgoing((all) => [...all, item]);
-      deliver(item);
-    },
-    [deliver],
+    (text: string) => deliver(replies.add(id, text)),
+    [deliver, id],
   );
 
   const retry = useCallback(
     (item: Outgoing) => {
-      setOutgoing((all) => all.map((other) => (other.key === item.key ? { ...other, error: null } : other)));
+      replies.setError(id, item.key, null);
       deliver(item);
     },
-    [deliver],
+    [deliver, id],
   );
 
-  const discard = useCallback((item: Outgoing) => setOutgoing((all) => all.filter(({ key }) => key !== item.key)), []);
+  const discard = useCallback((item: Outgoing) => replies.remove(id, item.key), [id]);
 
   const apply = ({ conversation }: { conversation: Conversation }) => {
     void mutate((current) => (current ? { ...current, conversation } : current), { revalidate: true });
