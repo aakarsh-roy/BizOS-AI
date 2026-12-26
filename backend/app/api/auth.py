@@ -111,17 +111,19 @@ async def register(body: Register, request: Request, response: Response):
 async def login(body: Login, request: Request, response: Response):
     email, ip = body.email.lower(), client_ip(request)
     # Counted per person and address, plus a wider limit per account and per address against spread-out guessing.
-    keys = [(f"login:{email}:{ip}", FAILS), (f"login:{email}", FAILS * 6), (f"login-ip:{ip}", FAILS * 10)]
+    # Counted before the password is checked, so many guesses sent at once cannot all pass. The account comes last:
+    # an address that is already blocked must not use up the attempts of the real owner elsewhere.
+    keys = [(f"login:{email}:{ip}", FAILS), (f"login-ip:{ip}", FAILS * 10), (f"login:{email}", FAILS * 6)]
     for key, most in keys:
-        count, retry = await system.read_counter(key, WINDOW)
-        if count >= most:
+        count, retry = await system.hit_counter(key, WINDOW)
+        if count > most:
             raise TooManyRequests(retry, "Too many failed attempts. Wait a few minutes or reset your password.")
     user = await system.user_by_email(email)
     if not await verify_password(body.password, user["password_hash"] if user else None) or not user or not user.get("is_active", True):
-        for key, _ in keys:
-            await system.hit_counter(key, WINDOW)
         raise ApiError("The email or password is not correct.", code="invalid_credentials", status=401)
     await system.clear_counter(keys[0][0], WINDOW)
+    for key, _ in keys[1:]:
+        await system.undo_hit(key, WINDOW)
     await start_session(request, response, user)
     return {"user": user_view(user)}
 
@@ -222,6 +224,8 @@ async def reset_password(body: Reset, request: Request):
     # Opening the link proves the address is theirs.
     await system.update_user(user["_id"], {"password_hash": await hash_password(body.password), "email_verified": True})
     await system.revoke_sessions({"user_id": user["_id"]})
+    for key in (f"login:{user['email']}:{client_ip(request)}", f"login:{user['email']}"):
+        await system.clear_counter(key, WINDOW)  # the sign-in message offers this way out
     return {"ok": True}
 
 
@@ -249,8 +253,12 @@ async def accept_invite(body: AcceptInvite, request: Request, response: Response
     db, t = TenantDB(invite["company_id"]), now()
     if not await db.invites.delete_one({"_id": invite["_id"]}):
         raise ApiError("This invitation was already used.", code="invalid_link")
+    # The inviter also sees a link, so only the one that was emailed proves who owns the address.
+    proven = invite.get("mail_hash") == digest(body.token)
     user = await system.create_user({"name": body.name, "email": invite["email"], "password_hash": await hash_password(body.password), "role": invite["role"],
-                                     "company_id": invite["company_id"], "is_active": True, "email_verified": True, "joined_at": t, "created_at": t, "updated_at": t})
+                                     "company_id": invite["company_id"], "is_active": True, "email_verified": proven, "joined_at": t, "created_at": t, "updated_at": t})
     await record(db, user, "team.joined", f"{user['name']} joined as {invite['role']}")
+    if not proven:
+        await _send_verification(user)
     await start_session(request, response, user)
     return {"user": user_view(user)}

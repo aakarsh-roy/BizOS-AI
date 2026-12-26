@@ -80,7 +80,7 @@ async def use_link(kind: str, token_hash: str) -> dict | None:
 
 
 async def invite_by_hash(token_hash: str) -> dict | None:
-    return await get_database().invites.find_one({"token_hash": token_hash, "expires_at": {"$gt": now()}})
+    return await get_database().invites.find_one({"$or": [{"token_hash": token_hash}, {"mail_hash": token_hash}], "expires_at": {"$gt": now()}})
 
 
 # ── Workspaces ──────────────────────────────────────────────────────────────
@@ -159,11 +159,9 @@ async def hit_counter(key: str, window_seconds: int) -> tuple[int, int]:
     return 1, window_seconds
 
 
-async def read_counter(key: str, window_seconds: int) -> tuple[int, int]:
-    t = int(now().timestamp())
-    bucket = t // window_seconds
-    doc = await get_database().rate_limits.find_one({"_id": f"{key}:{bucket}"})
-    return (doc["n"] if doc else 0), (bucket + 1) * window_seconds - t
+async def undo_hit(key: str, window_seconds: int) -> None:
+    bucket = int(now().timestamp()) // window_seconds
+    await get_database().rate_limits.update_one({"_id": f"{key}:{bucket}"}, {"$inc": {"n": -1}})
 
 
 async def clear_counter(key: str, window_seconds: int) -> None:

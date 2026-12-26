@@ -11,6 +11,7 @@ from app.api.auth import Body, Name, workspace_view
 from app.api.deps import Ctx, Page, current_user, member, paging
 from app.core.config import get_settings
 from app.core.errors import ApiError, Conflict, Forbidden
+from app.core.ratelimit import limit
 from app.core.security import digest, new_secret
 from app.db import system
 from app.db.tenant import TenantDB, now, parse_id
@@ -164,17 +165,18 @@ async def invite(body: NewInvite, ctx: Ctx = Depends(member("admin"))):
     email = body.email.lower()
     if await system.user_by_email(email):
         raise Conflict("This person already has an account.", fields={"email": "Already has an account."})
+    await limit("invite", ctx.db.workspace_id, 30, 3600, "You have sent many invitations in a short time. Please try again in an hour.")
     await ctx.db.invites.delete_many({"email": email})
     await usage.check_room(ctx.db, "members")
-    token, t = new_secret(), now()
-    doc = {"email": email, "role": body.role, "token_hash": digest(token), "invited_by": ctx.user["name"], "created_at": t, "expires_at": t + timedelta(days=7)}
+    token, mail_token, t = new_secret(), new_secret(), now()
+    doc = {"email": email, "role": body.role, "token_hash": digest(token), "mail_hash": digest(mail_token), "invited_by": ctx.user["name"], "created_at": t, "expires_at": t + timedelta(days=7)}
     doc["_id"] = await ctx.db.invites.insert(doc)
-    url = f"{get_settings().app_url}/invite?token={token}"
+    url = f"{get_settings().app_url}/invite?token="
     name = (await ctx.db.workspace())["name"]
     await queue_email(email, f"{ctx.user['name']} invited you to {name}", [f"You have been invited to help answer visitors of {name}. The link works for seven days."],
-                      ("Accept invitation", url), ctx.db.workspace_id)
+                      ("Accept invitation", url + mail_token), ctx.db.workspace_id)
     await record(ctx.db, ctx.user, "team.invited", f"Invited {email} as {body.role}")
-    return {"invite": _invite_view(doc), "invite_url": url}
+    return {"invite": _invite_view(doc), "invite_url": url + token}
 
 
 @router.delete("/team/invites/{invite_id}")

@@ -1,3 +1,4 @@
+import asyncio
 from datetime import timedelta
 
 import pytest
@@ -179,3 +180,51 @@ async def test_delete_workspace_removes_everything(client):
     for name in await db.list_collection_names():
         assert await db[name].count_documents({"company_id": p.workspace_id}) == 0, name
     assert (await p.get("/api/auth/me")).json()["workspace"] is None
+
+
+async def test_guesses_sent_at_once_are_limited_too(client, alice):
+    async def guess(i):
+        return (await client.post("/api/auth/login", json={"email": alice.email, "password": f"wrong-password-{i}"})).status_code
+    codes = await asyncio.gather(*(guess(i) for i in range(25)))
+    assert codes.count(401) == 8 and codes.count(429) == 17
+
+
+async def test_successful_sign_ins_do_not_use_up_the_limits(client, alice):
+    for _ in range(12):
+        assert (await client.post("/api/auth/login", json={"email": alice.email, "password": PASSWORD})).status_code == 200
+    counters = await get_database().rate_limits.find({"_id": {"$regex": "^login"}}).to_list()
+    assert all(c["n"] == 0 for c in counters)
+
+
+async def test_reset_ends_the_sign_in_block(client, alice):
+    for _ in range(9):
+        await client.post("/api/auth/login", json={"email": alice.email, "password": "wrong-password"})
+    await client.post("/api/auth/forgot-password", json={"email": alice.email})
+    token = await link_from_email(alice.email, "reset")
+    assert (await client.post("/api/auth/reset-password", json={"token": token, "password": "another-horse-2"})).status_code == 200
+    assert (await client.post("/api/auth/login", json={"email": alice.email, "password": "another-horse-2"})).status_code == 200
+
+
+async def test_inviter_cannot_become_operator_with_the_shared_link(client, alice):
+    """Anyone can own a workspace, invite the operator's address and open the link themselves. That proves nothing."""
+    url = (await alice.post("/api/team/invites", json={"email": "operator@example.com", "role": "agent"})).json()["invite_url"]
+    emailed = await link_from_email("operator@example.com", "invited")
+    r = await client.post("/api/auth/accept-invite", json={"token": url.split("token=")[1], "name": "Mallory", "password": PASSWORD})
+    assert r.status_code == 200 and r.json()["user"]["email_verified"] is False and r.json()["user"]["is_superadmin"] is False
+    assert (await client.get("/api/admin/workspaces")).status_code == 403
+    assert (await client.post("/api/auth/accept-invite", json={"token": emailed, "name": "x", "password": PASSWORD})).status_code == 400
+    await get_database().users.delete_one({"email": "operator@example.com"})
+
+
+async def test_emailed_invitation_confirms_the_address(client, alice):
+    await alice.post("/api/team/invites", json={"email": "mailed@example.com", "role": "agent"})
+    token = await link_from_email("mailed@example.com", "invited")
+    r = await client.post("/api/auth/accept-invite", json={"token": token, "name": "M", "password": PASSWORD})
+    assert r.json()["user"]["email_verified"] is True
+
+
+async def test_one_time_links_do_not_stay_in_finished_jobs(client, alice):
+    await client.post("/api/auth/forgot-password", json={"email": alice.email})
+    await drain()
+    jobs = await get_database().jobs.find({"kind": "email", "status": "done"}).to_list()
+    assert jobs and not [j for j in jobs if "payload" in j]
