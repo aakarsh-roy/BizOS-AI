@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hostile styles</title>
+<style>
+  html { font-size: 40px !important; }
+  * { all: unset !important; }
+  * { font-family: "Comic Sans MS", cursive !important; letter-spacing: 6px !important; text-transform: uppercase !important; color: red !important; }
+  head, style, script, title { display: none !important; }
+  html, body, h1, p { display: block !important; }
+  button { display: none !important; }
+  div { opacity: .3 !important; transform: rotate(3deg) !important; filter: blur(2px) !important; z-index: -1 !important; }
+  div:empty { display: none !important; }
+  body > div { position: static !important; visibility: hidden !important; width: 10px !important; }
+  svg, img, textarea, input, form { display: none !important; }
+  :root { --accent: red; --surface: red; --text: red; }
+</style>
+</head>
+<body dir="rtl">
+<h1>Hostile styles</h1>
+<p>The widget must look the same here as on the plain page.</p>
+<script src="/widget.js" data-bot="demo" data-api="http://localhost:4101/api" defer></script>
+</body>
+</html>
