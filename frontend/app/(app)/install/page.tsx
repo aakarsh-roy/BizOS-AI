@@ -1,17 +1,8 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { SkeletonRows } from "@/components/ui/states";
+import { InstallPage } from "@/components/install/install-page";
 
 export const metadata: Metadata = { title: "Install" };
 
-export default function InstallPage() {
-  return (
-    <>
-      <PageHeader title="Install" description="Put the chatbot on your website." />
-      <Card>
-        <SkeletonRows />
-      </Card>
-    </>
-  );
+export default function Page() {
+  return <InstallPage />;
 }
