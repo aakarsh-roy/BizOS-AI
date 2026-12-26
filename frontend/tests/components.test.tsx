@@ -10,6 +10,7 @@ import { Field } from "@/components/ui/field";
 import { Input, PasswordInput, SearchInput } from "@/components/ui/input";
 import { Pagination } from "@/components/ui/pagination";
 import { DataTable } from "@/components/ui/table";
+import { TextList } from "@/components/ui/text-list";
 
 describe("Field", () => {
   it("connects the label, hint and error to the control", () => {
@@ -136,5 +137,36 @@ describe("lists", () => {
     rerender(<Pagination page={3} pageSize={25} total={60} onChange={() => {}} />);
     expect(screen.getByText("51–60 of 60")).toBeVisible();
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+  });
+});
+
+describe("keyboard focus", () => {
+  it("stays on a button while it works, and a second press does nothing", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(<Button onClick={onClick}>Save</Button>);
+    const button = screen.getByRole("button");
+    await userEvent.click(button);
+    rerender(
+      <Button onClick={onClick} loading>
+        Save
+      </Button>,
+    );
+    await userEvent.keyboard("{Enter}");
+    await userEvent.click(button);
+    expect(button).toHaveFocus();
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it("moves to what is left after a row is removed", async () => {
+    function List() {
+      const [values, setValues] = useState(["a", "b"]);
+      return <TextList legend="Questions" itemLabel="Question" addLabel="Add" values={values} onChange={setValues} max={4} />;
+    }
+    render(<List />);
+    await userEvent.click(screen.getByRole("button", { name: "Remove question 2" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Remove question 1" })).toHaveFocus());
+    await userEvent.click(screen.getByRole("button", { name: "Remove question 1" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Add" })).toHaveFocus());
   });
 });
