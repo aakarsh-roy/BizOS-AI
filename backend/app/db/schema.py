@@ -92,7 +92,12 @@ async def _m002_lowercase_emails(db) -> None:
             log.warning("two accounts differ only by letter case", extra={"user_id": str(user["_id"])})
 
 
-MIGRATIONS = {"001_single_schema": _m001_single_schema, "002_lowercase_emails": _m002_lowercase_emails}
+async def _m003_time_zone(db) -> None:
+    """Workspaces of the first version had no time zone. New ones start with India's, so older ones get the same."""
+    await db.companies.update_many({"timezone": {"$exists": False}}, {"$set": {"timezone": "Asia/Kolkata"}})
+
+
+MIGRATIONS = {"001_single_schema": _m001_single_schema, "002_lowercase_emails": _m002_lowercase_emails, "003_time_zone": _m003_time_zone}
 
 
 async def prepare_database() -> None:

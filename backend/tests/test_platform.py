@@ -114,7 +114,7 @@ async def test_migration_of_earlier_data():
     from bson import ObjectId
 
     from app.db.client import get_database
-    from app.db.schema import _m001_single_schema
+    from app.db.schema import _m001_single_schema, _m003_time_zone
     from app.db.tenant import now
     db, ws = get_database(), str(ObjectId())
     conv = (await db.conversations.insert_one({"title": "old", "agent_type": "widget", "company_id": ws, "created_at": now(), "updated_at": now()})).inserted_id
@@ -125,6 +125,9 @@ async def test_migration_of_earlier_data():
     await _m001_single_schema(db)
     await _m001_single_schema(db)  # running it again changes nothing
     from app.db.tenant import TenantDB
+    old = (await db.companies.insert_one({"name": "Old", "created_at": now()})).inserted_id
+    await _m003_time_zone(db)
+    assert (await db.companies.find_one({"_id": old}))["timezone"] == "Asia/Kolkata"
     from app.knowledge.ingest import source_view
     from app.services.chat import message_view
     from app.services.records import lead_view, ticket_view
