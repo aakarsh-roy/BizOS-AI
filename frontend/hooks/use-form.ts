@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { ApiError, errorMessage } from "@/lib/api";
 
 type Errors<T> = Partial<Record<keyof T & string, string>>;
@@ -18,18 +18,17 @@ export function useForm<T extends Record<string, unknown>>(options: {
   const [errors, setErrors] = useState<Errors<T>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const formRef = useRef<HTMLFormElement>(null);
 
   const setValue = <K extends keyof T & string>(name: K, value: T[K]) => {
     setValues((current) => ({ ...current, [name]: value }));
     setErrors((current) => (current[name] ? { ...current, [name]: undefined } : current));
   };
 
-  const focusFirstError = () =>
-    requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
-
-  const handleSubmit = async (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const element = event.currentTarget;
+    const focusFirstError = () =>
+      requestAnimationFrame(() => element.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
     if (submitting) return;
     setFormError(null);
     const found = options.validate?.(values) ?? {};
@@ -59,5 +58,5 @@ export function useForm<T extends Record<string, unknown>>(options: {
     onChange: (event: { target: { value: string } }) => setValue(name, event.target.value as T[K]),
   });
 
-  return { values, setValue, setValues, errors, setErrors, formError, submitting, handleSubmit, formRef, field };
+  return { values, setValue, setValues, errors, setErrors, formError, submitting, handleSubmit, field };
 }

@@ -20,15 +20,15 @@ export function Stat({ label, value, change, lowerIsBetter, hint }: StatProps) {
     <div className="min-w-0 px-4 py-4 sm:px-5">
       <dt className="text-sm text-muted">{label}</dt>
       <dd className="mt-1">
-        <span className="tnum block font-display text-2xl font-semibold tracking-tight">{value}</span>
+        <span className="block font-display text-2xl font-semibold tracking-tight">{value}</span>
         {rounded !== null && (
           <span
             className={cn(
-              "tnum mt-1 flex items-center gap-1 text-sm",
+              "tnum mt-1 flex items-start gap-1 text-sm",
               rounded === 0 ? "text-muted" : good ? "text-success" : "text-danger",
             )}
           >
-            <Arrow aria-hidden="true" className="size-4" />
+            <Arrow aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {rounded === 0 ? "No change" : `${Math.abs(rounded)}% ${rounded > 0 ? "more" : "less"} than before`}
           </span>
         )}

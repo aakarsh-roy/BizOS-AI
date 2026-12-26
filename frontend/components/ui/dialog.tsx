@@ -20,6 +20,11 @@ interface DialogProps {
   children?: ReactNode;
 }
 
+/** Dismissing a toast must not also close the dialog under it. */
+function keepOpenForToasts(event: { target: EventTarget | null; preventDefault: () => void }) {
+  if (event.target instanceof Element && event.target.closest("[data-toasts]")) event.preventDefault();
+}
+
 const OVERLAY = "fixed inset-0 z-50 bg-overlay data-[state=open]:animate-fade";
 
 function Header({ title, description }: { title: string; description?: ReactNode }) {
@@ -45,6 +50,7 @@ export function Dialog({ open, onOpenChange, title, description, footer, size = 
       <Radix.Portal>
         <Radix.Overlay className={OVERLAY} />
         <Radix.Content
+          onInteractOutside={keepOpenForToasts}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
             "fixed z-50 flex max-h-[92dvh] w-full flex-col overflow-hidden border border-line bg-raised shadow-float outline-none",
@@ -79,6 +85,7 @@ export function Sheet({ open, onOpenChange, title, description, footer, side = "
       <Radix.Portal>
         <Radix.Overlay className={OVERLAY} />
         <Radix.Content
+          onInteractOutside={keepOpenForToasts}
           {...(description ? {} : { "aria-describedby": undefined })}
           className={cn(
             "fixed inset-y-0 z-50 flex flex-col bg-raised shadow-float outline-none",

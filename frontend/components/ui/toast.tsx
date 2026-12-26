@@ -46,7 +46,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <div
         aria-live="polite"
         aria-relevant="additions"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-70 flex flex-col items-center gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:items-end"
+        data-toasts
+        // Top on phones and bottom centre elsewhere, clear of dialog buttons and the bottom bar.
+        className="pointer-events-none fixed inset-x-4 top-16 z-70 flex flex-col items-center gap-2 sm:top-auto sm:bottom-6"
       >
         {items.map((item) => (
           <Toast key={item.id} item={item} onClose={remove} />

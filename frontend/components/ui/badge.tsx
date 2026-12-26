@@ -42,7 +42,7 @@ const STATUS = {
   conversation: {
     bot: { label: "Chatbot", tone: "neutral" },
     waiting: { label: "Needs a person", tone: "attention" },
-    human: { label: "With your team", tone: "primary" },
+    human: { label: "With your team", tone: "info" },
     closed: { label: "Closed", tone: "neutral" },
   } satisfies Record<ConversationStatus, { label: string; tone: Tone }>,
   source: {

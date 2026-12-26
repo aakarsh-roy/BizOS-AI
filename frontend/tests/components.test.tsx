@@ -43,7 +43,7 @@ describe("useForm", () => {
       onSubmit,
     });
     return (
-      <form ref={form.formRef} onSubmit={form.handleSubmit} noValidate>
+      <form onSubmit={form.handleSubmit} noValidate>
         <Field label="Email" error={form.errors.email}>
           <Input {...form.field("email")} />
         </Field>

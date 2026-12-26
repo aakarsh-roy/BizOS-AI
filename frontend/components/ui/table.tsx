@@ -13,8 +13,8 @@ export interface Column<T> {
   width?: string;
   /** Leaves the column out on narrow screens, where rows are stacked. */
   hideWhenStacked?: boolean;
-  /** Leaves out the small heading next to the value when stacked. */
-  hideLabelWhenStacked?: boolean;
+  /** Puts the cell in the top right corner when stacked. For a row's menu. */
+  corner?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -91,6 +91,8 @@ export function DataTable<T>({
                   className={cn(
                     "min-w-0 align-middle @min-[40rem]:table-cell @min-[40rem]:border-b @min-[40rem]:border-line @min-[40rem]:px-3 @min-[40rem]:py-3 @min-[40rem]:first:pl-5 @min-[40rem]:last:pr-5 @min-[40rem]:in-[tr:last-child]:border-b-0",
                     index > 0 && "flex items-center justify-between gap-4 text-muted",
+                    index === 0 && columns.some((other) => other.corner) && "pr-10",
+                    column.corner && "absolute top-2 right-3 @min-[40rem]:static",
                     column.hideWhenStacked && "hidden",
                     column.align === "right" && "@min-[40rem]:text-right",
                   )}
@@ -111,7 +113,7 @@ export function DataTable<T>({
                     <>
                       <span
                         aria-hidden="true"
-                        className={cn("shrink-0 @min-[40rem]:hidden", column.hideLabelWhenStacked && "hidden")}
+                        className={cn("shrink-0 @min-[40rem]:hidden", column.corner && "hidden")}
                       >
                         {column.header}
                       </span>
