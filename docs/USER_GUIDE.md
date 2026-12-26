@@ -10,14 +10,14 @@ The orange mark always means one thing: **someone is waiting for a person**.
 
 ## Every day: the Inbox
 
-1. Open **Inbox**. Chats under **Needs a person** come first.
-2. Open a chat. You see everything that was said, and on the right who the visitor is and which page they came from.
+1. Open **Inbox** and press **Needs a person** to see who is waiting. The newest chats are at the top.
+2. Open a chat. You see everything that was said, and who the visitor is and which page they came from. On a small screen, press *Visitor details* for that.
 3. Press **Take over** and write. The visitor sees your name and your reply within a few seconds. The chatbot stays quiet while you are in the chat.
 4. When you are done, choose **Hand back to the chatbot** or **Close chat**. If the visitor writes again later, the chatbot answers.
 
 You also get an email when someone is waiting. Change who gets it under **Settings, Notifications**.
 
-Good to know: *Search all messages* looks through every chat, not only names. Test chats from the dashboard are not in the list.
+Good to know: *Search all messages* looks through every chat, not only names. Test chats from the dashboard are not in the list, unless you choose them under *Filters*.
 
 ## Leads and tickets
 
@@ -29,7 +29,7 @@ Good to know: *Search all messages* looks through every chat, not only names. Te
 
 | You have | Use |
 |---|---|
-| A website | Add the address. Up to 20 pages are read. Set it to read again every day or week, so new prices arrive by themselves |
+| A website | Add the address. Up to 20 pages are read. Under *Check for changes*, choose every day or every week, so new prices arrive by themselves |
 | A price list or policy | Upload it: PDF, Word (.docx) or text, up to 10 MB |
 | A question people keep asking | Write the answer yourself. This is the quickest way to correct a wrong answer |
 
@@ -39,15 +39,15 @@ If a file says *This could not be read*, it is often a scan. Upload a version in
 
 ## Change how it looks and behaves: Chatbot
 
-The preview on the page is the real chat and changes as you type. Nothing changes for visitors until you press **Save**.
+The preview on the page is the real chat and changes as you type. On a small screen, open it with *Preview and test*. Nothing changes for visitors until you press **Save changes**. Only a new logo is saved at once.
 
-- **Name and voice, Look:** name, first message, colour, corner, logo.
+- **Name and voice, Look:** name, welcome message, tone, colour, logo, side of the page.
 - **Suggested questions:** up to four buttons that help visitors start.
 - **What it may do:** collect contact details, open tickets, hand over to a person.
 - **Instructions:** extra guidance in plain words, for example "If someone asks about a wedding order, ask for the date and the number of guests." Facts such as prices belong in Knowledge.
 - **Opening hours:** when you are closed, visitors are told so and can leave a message.
 
-Use the test chat to try it. Tests never create real leads or tickets.
+Press **Test it** above the preview to try your saved settings. Tests never create real leads or tickets.
 
 ## How good is it: Analytics
 
@@ -62,12 +62,12 @@ Under **Settings, Team**, invite people by email. *Agents* answer chats and work
 
 ## A visitor asks what you store about them
 
-**Settings, Privacy:** search their name or email, then export everything as a file or delete it. Visitors can also delete their own chat in the chat's menu.
+**Settings, Privacy:** search their name or email, then open the menu next to them and choose *Download their data* or *Delete their data*. Visitors can do it themselves with *Delete my data* in the chat's menu.
 
 ## Questions
 
 **It gave a wrong answer.** Open the chat, look at the source under the answer, and correct that page or file. Or write the right answer under Knowledge: written answers win when sources compete.
 
-**It says it does not know, but it is on our website.** Open Knowledge, choose the website and check that the page is in the list. Then refresh it.
+**It says it does not know, but it is on our website.** Open Knowledge, choose the website and check that the page is in the list. Then press *Refresh now*.
 
 **The chat button is gone.** Open **Install**: it shows when the chat was last seen on your site and what to check.

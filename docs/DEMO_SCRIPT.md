@@ -26,7 +26,7 @@ Let the client ask something of their own. An honest "I don't know" is a good re
 ## 4:00 The handoff (2 minutes, both windows)
 
 1. In the shop: "I want to talk to a person."
-2. In the dashboard the orange mark appears. Open **Inbox**, press **Take over**, write one line.
+2. In the dashboard an orange alert appears within 15 seconds. Press **Open chat**, then **Take over**, and write one line.
 3. Show it arriving in the shop window, with a name.
 4. Press **Hand back to the chatbot**.
 
@@ -34,7 +34,7 @@ Let the client ask something of their own. An honest "I don't know" is a good re
 
 ## 6:00 It gets better every week (2 minutes)
 
-1. **Knowledge, Unanswered questions:** the tricycle question is on the list. Press *Add an answer*: "No, but we can order one within ten days."
+1. **Knowledge, Unanswered questions:** the tricycle question is on the list. Press *Add an answer*, write "No, but we can order one within ten days." and press *Add answer*.
 2. Wait a few seconds, ask again in the shop, get the new answer.
 
 "No developer, no waiting."
