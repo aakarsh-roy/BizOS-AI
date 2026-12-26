@@ -250,6 +250,25 @@ async def test_smtp_delivery(alice, monkeypatch):
     assert newest["status"] == "sent" and newest["text"] is None, "one-time links are not kept once sent"
 
 
+async def test_smaller_plan_pauses_paid_features(alice):
+    key = (await alice.post("/api/api-keys", json={"name": "k"})).json()["key"]
+    async with Site({"/hook": "ok", "/": "<p>A page with enough words to be read by the importer.</p>"}) as site:
+        await alice.post("/api/webhooks", json={"url": site.url + "/hook", "events": ["lead.created"]})
+        await alice.post("/api/knowledge/websites", json={"url": site.url, "resync": "daily"})
+        await drain()
+        db = TenantDB(alice.workspace_id)
+        await db.update_workspace({"$set": {"plan": "free"}})
+        await db.sources.update_many({}, {"$set": {"next_sync_at": now() - timedelta(minutes=1)}})
+        await alice.post("/api/leads", json={"name": "Lee", "email": "lee@example.com"})
+        seen = len(site.seen)
+        from app.jobs.worker import schedule_due_work
+        await schedule_due_work()
+        await drain()
+        assert len(site.seen) == seen, "neither the webhook nor the refresh ran"
+    async with new_client(headers={"Authorization": f"Bearer {key}"}) as c:
+        assert (await c.get("/api/v1/leads")).status_code == 402
+
+
 async def test_signed_webhook_with_retry(alice):
     answers = [500, "ok"]
     async with Site({"/hook": lambda: answers.pop(0)}) as site:

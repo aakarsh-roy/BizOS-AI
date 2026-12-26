@@ -26,7 +26,9 @@ async def api_db(request: Request) -> TenantDB:
     if not workspace_id:
         raise SessionExpired("Send a valid API key as a Bearer token.")
     await limit("api", workspace_id, 120)
-    return TenantDB(workspace_id)
+    db = TenantDB(workspace_id)
+    await usage.check_room(db, "integrations")
+    return db
 
 
 class Ask(Body):

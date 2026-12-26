@@ -44,7 +44,15 @@ async def test_login_errors_do_not_reveal_accounts(client, alice):
     assert wrong.json()["error"] == missing.json()["error"]
 
 
+async def _full_window():
+    """These tests count within one 15-minute window. Do not start in its last seconds."""
+    left = 900 - int(now().timestamp()) % 900
+    if left < 15:
+        await asyncio.sleep(left + 1)
+
+
 async def test_login_is_throttled_per_person(client, alice):
+    await _full_window()
     for _ in range(8):
         assert (await client.post("/api/auth/login", json={"email": alice.email, "password": "wrong-password"})).status_code == 401
     r = await client.post("/api/auth/login", json={"email": alice.email, "password": PASSWORD})
@@ -55,6 +63,7 @@ async def test_login_is_throttled_per_person(client, alice):
 
 
 async def test_forged_forwarded_header_does_not_reset_the_limit(client, alice):
+    await _full_window()
     codes = [(await client.post("/api/auth/login", json={"email": alice.email, "password": "wrong-password"},
                                 headers={"X-Forwarded-For": f"1.1.1.{i}, 7.7.7.7"})).status_code for i in range(9)]
     assert codes[-1] == 429
