@@ -1,14 +1,6 @@
-/**
- * What a plan includes, for explaining a choice before it is refused. The server decides
- * (backend/app/services/plans.py) and does not send these flags, so keep both in step.
- */
-export type PlanFeature = "resync" | "integrations" | "hide_brand";
+import type { PlanFeature, Workspace } from "@/types";
 
-const MISSING: Record<string, PlanFeature[]> = {
-  free: ["resync", "integrations", "hide_brand"],
-  starter: ["integrations", "hide_brand"],
-};
-
-export function planIncludes(plan: string, feature: PlanFeature): boolean {
-  return !MISSING[plan]?.includes(feature);
+/** What the plan includes, for explaining a choice before the server refuses it. */
+export function planIncludes(workspace: Workspace, feature: PlanFeature): boolean {
+  return workspace.plan_features.includes(feature);
 }

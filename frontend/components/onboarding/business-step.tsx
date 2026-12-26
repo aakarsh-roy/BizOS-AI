@@ -10,15 +10,16 @@ import { useToast } from "@/components/ui/toast";
 import { useForm } from "@/hooks/use-form";
 import { api, errorMessage } from "@/lib/api";
 import { normalizeUrl } from "@/lib/format";
+import { planIncludes } from "@/lib/plan-features";
 import type { Paginated, Source, Workspace } from "@/types";
 
 const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
 
 /** Starts reading the website, unless this site was already added on an earlier visit. */
-async function importWebsite(url: string) {
+async function importWebsite(url: string, workspace: Workspace) {
   const { items } = await api.get<Paginated<Source>>("/knowledge/sources", { params: { type: "website", page_size: 100 } });
   if (items.some((source) => source.url && host(source.url) === host(url))) return;
-  await api.post("/knowledge/websites", { url, max_pages: 20, resync: "weekly" });
+  await api.post("/knowledge/websites", { url, max_pages: 20, resync: planIncludes(workspace, "resync") ? "weekly" : "off" });
 }
 
 export function BusinessStep({ workspace, onDone }: { workspace: Workspace | null; onDone: () => Promise<void> }) {
@@ -36,10 +37,10 @@ export function BusinessStep({ workspace, onDone }: { workspace: Workspace | nul
         website: url,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       };
-      await (workspace ? api.patch("/workspace", body) : api.post("/workspace", body));
+      const saved = await (workspace ? api.patch<{ workspace: Workspace }>("/workspace", body) : api.post<{ workspace: Workspace }>("/workspace", body));
       if (url) {
         // The workspace exists now. A failed import must not trap the owner on this step.
-        await importWebsite(url).catch((error: unknown) => toast.error(errorMessage(error)));
+        await importWebsite(url, saved.workspace).catch((error: unknown) => toast.error(errorMessage(error)));
       }
       await onDone();
     },
@@ -59,7 +60,7 @@ export function BusinessStep({ workspace, onDone }: { workspace: Workspace | nul
         <div className="grid gap-3">
           <Field
             label="Website"
-            hint={form.values.noWebsite ? undefined : "We read up to 20 public pages and check for changes every week."}
+            hint={form.values.noWebsite ? undefined : "We read up to 20 public pages."}
             error={form.values.noWebsite ? undefined : form.errors.website}
             required={!form.values.noWebsite}
           >

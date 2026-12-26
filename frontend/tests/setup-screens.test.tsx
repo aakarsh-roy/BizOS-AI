@@ -9,6 +9,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { changedPart, cleanDraft, draftProblems, type ChatbotDraft } from "@/lib/chatbot-draft";
 import { copyToOpenDays, hoursProblems, timeLabel, timeOptions, type Days } from "@/lib/hours";
 import { planIncludes } from "@/lib/plan-features";
+import type { Workspace } from "@/types";
 import { SIGNATURE_SAMPLES } from "@/lib/webhook-samples";
 
 const nine = { open: "09:00", close: "18:00" };
@@ -129,11 +130,10 @@ describe("FileDrop", () => {
 });
 
 describe("plans", () => {
-  it("knows what the lower plans do not include", () => {
-    expect(planIncludes("free", "resync")).toBe(false);
-    expect(planIncludes("starter", "resync")).toBe(true);
-    expect(planIncludes("starter", "hide_brand")).toBe(false);
-    expect(planIncludes("unlimited", "integrations")).toBe(true);
+  it("follows the features the server sends", () => {
+    const starter = { plan: "starter", plan_features: ["resync"] } as unknown as Workspace;
+    expect(planIncludes(starter, "resync")).toBe(true);
+    expect(planIncludes(starter, "hide_brand")).toBe(false);
   });
 });
 

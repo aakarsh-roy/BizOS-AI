@@ -15,7 +15,7 @@ Agreed before parallel work. Base path `/api`. The browser always calls same-ori
 ```ts
 type Role = "owner" | "admin" | "agent";
 User { id; name; email; role: Role | null; email_verified: boolean; is_superadmin: boolean }
-Workspace { id; name; website: string|null; industry: string|null; timezone: string; plan: string;
+Workspace { id; name; website: string|null; industry: string|null; timezone: string; plan: string; plan_features: ("resync"|"integrations"|"hide_brand")[];
   notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; recipients: string[] };
   retention_days: number|null; created_at }
 Setup { knowledge_added: boolean; knowledge_ready: boolean; tested: boolean; customized: boolean; installed: boolean; installed_on: string|null; dismissed: boolean }

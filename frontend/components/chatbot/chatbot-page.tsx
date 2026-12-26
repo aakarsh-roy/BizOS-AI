@@ -167,7 +167,7 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
 
   const { data: brand } = useApi<PublicBrand>("/public/brand", { revalidateOnFocus: false });
   const poweredText = brand?.powered_by_text ?? "Powered by";
-  const canHide = planIncludes(workspace.plan, "hide_brand");
+  const canHide = planIncludes(workspace, "hide_brand");
   const showBrand = draft.show_powered_by || !canHide;
   const preview = (
     <PreviewPanel

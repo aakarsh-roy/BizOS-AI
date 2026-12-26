@@ -14,6 +14,7 @@ from app.db import system
 from app.db.tenant import TenantDB, now
 from app.services.audit import record
 from app.services.email import queue_email
+from app.services.plans import plan_of
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 FAILS, WINDOW = 8, 900
@@ -79,7 +80,7 @@ def user_view(u: dict) -> dict:
 def workspace_view(w: dict) -> dict:
     prefs = w.get("notifications") or {}
     return {"id": str(w["_id"]), "name": w["name"], "website": w.get("website"), "industry": w.get("industry"), "timezone": w.get("timezone") or "Asia/Kolkata",
-            "plan": w.get("plan") or get_settings().default_plan, "retention_days": w.get("retention_days"), "is_demo": bool(w.get("is_demo")),
+            "plan": plan_of(w).id, "plan_features": [f for f in ("resync", "integrations", "hide_brand") if getattr(plan_of(w), f)], "retention_days": w.get("retention_days"), "is_demo": bool(w.get("is_demo")),
             "notifications": {"on_lead": prefs.get("on_lead", True), "on_ticket": prefs.get("on_ticket", True), "on_handoff": prefs.get("on_handoff", True),
                               "recipients": prefs.get("recipients") or []}, "created_at": w["created_at"]}
 

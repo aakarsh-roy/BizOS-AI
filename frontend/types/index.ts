@@ -11,6 +11,8 @@ export interface User {
   is_superadmin: boolean;
 }
 
+export type PlanFeature = "resync" | "integrations" | "hide_brand";
+
 export interface Workspace {
   id: string;
   name: string;
@@ -18,6 +20,7 @@ export interface Workspace {
   industry: string | null;
   timezone: string;
   plan: string;
+  plan_features: PlanFeature[];
   is_demo?: boolean;
   notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; recipients: string[] };
   retention_days: number | null;
@@ -365,6 +368,7 @@ export interface AdminWorkspace {
   name: string;
   website: string | null;
   plan: string;
+  plan_features: PlanFeature[];
   is_demo: boolean;
   created_at: string;
   owner: { name: string; email: string } | null;

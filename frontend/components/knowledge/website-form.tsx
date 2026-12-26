@@ -8,7 +8,7 @@ import { Input, Select } from "@/components/ui/input";
 import { useForm } from "@/hooks/use-form";
 import { api } from "@/lib/api";
 import { planIncludes } from "@/lib/plan-features";
-import type { Resync, Source } from "@/types";
+import type { Resync, Source, Workspace } from "@/types";
 
 export const RESYNC_OPTIONS: { value: Resync; label: string }[] = [
   { value: "off", label: "Off" },
@@ -21,8 +21,8 @@ const PAGE_CHOICES = [1, 5, 10, 20].map((count) => ({
   label: count === 1 ? "Only this page" : `Up to ${count} pages`,
 }));
 
-export function WebsiteForm({ plan, onAdded }: { plan: string; onAdded: (source: Source) => void }) {
-  const canRepeat = planIncludes(plan, "resync");
+export function WebsiteForm({ workspace, onAdded }: { workspace: Workspace; onAdded: (source: Source) => void }) {
+  const canRepeat = planIncludes(workspace, "resync");
   const form = useForm({
     initial: { url: "", max_pages: "20", resync: (canRepeat ? "weekly" : "off") as Resync },
     validate: ({ url }) => ({ url: url.trim() ? undefined : "Enter a web address like yourshop.com" }),

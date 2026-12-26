@@ -46,7 +46,7 @@ function AddBody({ onAdded, onDone }: { onAdded: () => void; onDone: () => void 
       <RadioCards legend="What do you want to add?" hideLegend options={WAYS} value={way} onChange={setWay} />
       {way === "website" && (
         <WebsiteForm
-          plan={workspace.plan}
+          workspace={workspace}
           onAdded={() => {
             toast.success("We started reading your website");
             onDone();

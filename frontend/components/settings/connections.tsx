@@ -14,7 +14,7 @@ const TABS = ["events", "keys"] as const;
 export function ConnectionSettings() {
   const { workspace } = useSession();
   const [tab, setTab] = useQueryTab(TABS);
-  const allowed = planIncludes(workspace.plan, "integrations");
+  const allowed = planIncludes(workspace, "integrations");
   return (
     <>
       <PageHeader title="Connections" description="Link your chatbot with the other tools you use." />
