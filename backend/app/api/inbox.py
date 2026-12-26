@@ -87,7 +87,7 @@ async def get_conversation(conversation_id: str, ctx: Ctx = Depends(member())):
         await ctx.db.conversations.update_one({"_id": conv["_id"]}, {"$set": {"unread": False}})
     names = await people(ctx.db)
     link = {"conversation_id": conversation_id}
-    rows = await ctx.db.messages.find(link).sort("created_at", 1).limit(1000).to_list()
+    rows = (await ctx.db.messages.find(link).sort("created_at", -1).limit(1000).to_list())[::-1]
     return {"conversation": conv_view(conv, names), "messages": [message_view(m) for m in rows],
             "tickets": [ticket_view(t, names) async for t in ctx.db.tickets.find(link)], "leads": [lead_view(x, names) async for x in ctx.db.leads.find(link)]}
 

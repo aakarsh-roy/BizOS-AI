@@ -88,12 +88,13 @@ async def analytics(ctx: Ctx = Depends(member()), start: date | None = Query(Non
     before = day_range(start - timedelta(days=days), start - timedelta(days=1), tz)
     busy = await ctx.db.conversations.aggregate([{"$match": {"created_at": span, "channel": {"$ne": "test"}}}, {"$group": {
         "_id": {"d": {"$isoDayOfWeek": {"date": "$created_at", "timezone": tz}}, "h": {"$hour": {"date": "$created_at", "timezone": tz}}}, "n": {"$sum": 1}}}])
+    manager = ctx.role != "agent"  # cost is the business's matter
     used, workspace = await usage.current(ctx.db), await ctx.db.workspace()
     return {"range": {"from": start.isoformat(), "to": end.isoformat(), "timezone": tz}, "summary": await _summary(ctx, span), "previous": await _summary(ctx, before),
             "daily": await _daily(ctx, start, end, span, tz), "busy_hours": [{"weekday": r["_id"]["d"] - 1, "hour": r["_id"]["h"], "count": r["n"]} for r in busy],
             "top_questions": await _top_questions(ctx, span),
-            "usage": {"ai_replies": used.get("ai_replies", 0), "limit": plan_of(workspace).ai_replies or None, "input_tokens": used.get("input_tokens", 0),
-                      "output_tokens": used.get("output_tokens", 0), "estimated_cost_usd": round(used.get("cost_usd", 0), 4)}}
+            "usage": {"ai_replies": used.get("ai_replies", 0), "limit": plan_of(workspace).ai_replies or None, "input_tokens": used.get("input_tokens", 0) if manager else None,
+                      "output_tokens": used.get("output_tokens", 0) if manager else None, "estimated_cost_usd": round(used.get("cost_usd", 0), 4) if manager else None}}
 
 
 @router.get("/export.csv")

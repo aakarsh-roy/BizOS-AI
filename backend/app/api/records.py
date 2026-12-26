@@ -11,6 +11,7 @@ from pydantic import EmailStr, Field
 from app.api.auth import Body
 from app.api.deps import Ctx, Page, member, paging
 from app.api.inbox import assignee_filter
+from app.core.errors import Conflict
 from app.db.tenant import now, text_search
 from app.services.audit import record
 from app.services.events import emit
@@ -187,6 +188,9 @@ async def edit_lead(lead_id: str, body: EditLead, ctx: Ctx = Depends(member())):
     await check_assignee(ctx.db, changes.get("assigned_to"))
     if changes.get("email"):
         changes["email"] = changes["email"].lower()
+        other = await ctx.db.leads.find_one({"email": changes["email"]}, {"_id": 1})
+        if other and str(other["_id"]) != lead_id:
+            raise Conflict("Another lead already uses this email.", fields={"email": "Already used by another lead."})
     doc = await ctx.db.leads.update_by_id(lead_id, {"$set": changes | {"updated_at": now()}}, "This lead")
     return {"lead": lead_view(doc, await people(ctx.db))}
 

@@ -188,6 +188,10 @@ async def test_lead_life(alice):
     x = (await alice.post("/api/leads", json={"name": "Lee", "email": "lee@example.com"})).json()["lead"]
     assert (await alice.patch(f"/api/leads/{x['id']}", json={"status": "won", "phone": "123456"})).json()["lead"]["status"] == "won"
     await alice.post("/api/leads", json={"name": "Lee again", "email": "LEE@example.com", "interest": "cakes"})
+    other = (await alice.post("/api/leads", json={"name": "Mia", "email": "mia@example.com"})).json()["lead"]
+    assert (await alice.patch(f"/api/leads/{other['id']}", json={"email": "LEE@example.com"})).status_code == 409
+    assert (await alice.patch(f"/api/leads/{other['id']}", json={"email": "mia@example.com"})).status_code == 200
+    await alice.delete(f"/api/leads/{other['id']}")
     items = (await alice.get("/api/leads")).json()
     assert items["total"] == 1 and items["items"][0]["name"] == "Lee" and items["items"][0]["interest"] == "cakes"
 
@@ -211,6 +215,8 @@ async def test_analytics_are_counted_not_invented(alice):
     assert d["top_questions"][0]["count"] == 2
     assert (await alice.get("/api/analytics", params={"from": "2026-02-01", "to": "2026-01-01"})).status_code == 422
     assert "Conversations" in (await alice.get("/api/analytics/export.csv")).text
+    agent = await add_member(alice, "agent")
+    assert (await agent.get("/api/analytics")).json()["usage"]["estimated_cost_usd"] is None
 
 
 # ── Notifications and webhooks ─────────────────────────────────────────────
