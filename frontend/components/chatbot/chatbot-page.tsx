@@ -81,13 +81,13 @@ export function ChatbotPage() {
           </div>
         </div>
       ) : (
-        <Editor data={data} onSaved={(next) => void mutate(next, { revalidate: false })} />
+        <Editor data={data} onSaved={(change) => void mutate((current) => current && change(current), { revalidate: false })} />
       )}
     </>
   );
 }
 
-function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: ChatbotResponse) => void }) {
+function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (change: (current: ChatbotResponse) => ChatbotResponse) => void }) {
   const { workspace, can } = useSession();
   const toast = useToast();
   const editable = can("edit_chatbot");
@@ -136,8 +136,9 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
     setFailure(null);
     try {
       const next = await api.put<ChatbotResponse>("/chatbot", changes);
-      onSaved(next);
-      setDraft(toDraft(next.chatbot));
+      onSaved(() => next);
+      // Something typed while saving stays, as a new unsaved change.
+      setDraft((current) => (current === draft ? toDraft(next.chatbot) : current));
       setErrors({});
       toast.success("Saved. Your website shows it from the next visit.");
     } catch (error) {
@@ -161,7 +162,10 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
 
   // Stored at once by its own call, so both sides take it over.
   const setLogo = (logo_url: string | null) => {
-    onSaved({ ...data, chatbot: { ...data.chatbot, appearance: { ...data.chatbot.appearance, logo_url } } });
+    onSaved((current) => ({
+      ...current,
+      chatbot: { ...current.chatbot, appearance: { ...current.chatbot.appearance, logo_url } },
+    }));
     setDraft((current) => ({ ...current, appearance: { ...current.appearance, logo_url } }));
   };
 
