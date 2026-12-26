@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { SkeletonRows } from "@/components/ui/states";
+import { Suspense } from "react";
+import { ChatbotPage } from "@/components/chatbot/chatbot-page";
 
 export const metadata: Metadata = { title: "Chatbot" };
 
-export default function ChatbotPage() {
+export default function Page() {
   return (
-    <>
-      <PageHeader title="Chatbot" description="How your chatbot looks, talks and helps." />
-      <Card>
-        <SkeletonRows />
-      </Card>
-    </>
+    <Suspense>
+      <ChatbotPage />
+    </Suspense>
   );
 }
