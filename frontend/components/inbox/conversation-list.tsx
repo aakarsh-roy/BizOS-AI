@@ -88,11 +88,11 @@ export function ConversationList({ list, filters, onFilter, onPage, openId, href
             <Field label="Show">
               <Select options={CHANNELS} value={filters.channel} onChange={(event) => onFilter({ channel: event.target.value })} />
             </Field>
-            <Field label="Started from">
-              <Input type="date" max={filters.to || undefined} value={filters.from} onChange={(event) => onFilter({ from: event.target.value })} />
+            <Field label="Started from" className="grid-cols-[minmax(0,1fr)]">
+              <Input type="date" className="px-2" max={filters.to || undefined} value={filters.from} onChange={(event) => onFilter({ from: event.target.value })} />
             </Field>
-            <Field label="Started until">
-              <Input type="date" min={filters.from || undefined} value={filters.to} onChange={(event) => onFilter({ to: event.target.value })} />
+            <Field label="Started until" className="grid-cols-[minmax(0,1fr)]">
+              <Input type="date" className="px-2" min={filters.from || undefined} value={filters.to} onChange={(event) => onFilter({ to: event.target.value })} />
             </Field>
           </div>
         </div>
@@ -221,7 +221,7 @@ function Row({ conversation, now, open, href, onOpen }: RowProps) {
         onClick={follow}
         aria-current={open ? "true" : undefined}
         className={cn(
-          "grid gap-0.5 border-l-3 border-transparent py-3 pr-4 pl-3.25 text-sm focus-visible:-outline-offset-2",
+          "grid grid-cols-[minmax(0,1fr)] gap-0.5 border-l-3 border-transparent py-3 pr-4 pl-3.25 text-sm focus-visible:-outline-offset-2",
           open ? "bg-primary-soft" : "hover:bg-hover",
           status === "waiting" && "border-attention",
         )}

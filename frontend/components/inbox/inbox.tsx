@@ -1,6 +1,7 @@
 "use client";
 
 import { MessagesSquare } from "lucide-react";
+import { useEffect, useRef } from "react";
 import { EmptyState } from "@/components/ui/states";
 import { useApi } from "@/hooks/use-api";
 import { useUrlState } from "@/hooks/use-url-state";
@@ -25,10 +26,16 @@ export function Inbox() {
   const [{ id, page, ...filters }, setState] = useUrlState(SPEC);
   const list = useApi<ListData>("/conversations", { params: { ...filters, page, page_size: 25 }, refreshInterval: 5_000 });
 
+  // Back on the list, the keyboard continues at the chat that was open.
+  const left = useRef("");
+  useEffect(() => {
+    if (id || !left.current) return;
+    document.getElementById(`chat-${left.current}`)?.focus();
+    left.current = "";
+  }, [id]);
   const back = () => {
+    left.current = id;
     setState({ id: "" });
-    // The list is shown again in the next frame: continue where the person was.
-    requestAnimationFrame(() => document.getElementById(`chat-${id}`)?.focus());
   };
 
   return (
@@ -46,10 +53,16 @@ export function Inbox() {
         className={cn("w-full shrink-0 border-line md:w-80 md:border-r lg:w-[21rem]", id && "max-md:hidden")}
       />
       {id ? (
-        <ConversationView key={id} id={id} onBack={back} onChanged={list.reload} onDeleted={() => {
-          setState({ id: "" });
-          list.reload();
-        }} />
+        <ConversationView
+          key={id}
+          id={id}
+          onBack={back}
+          onChanged={list.reload}
+          onDeleted={() => {
+            setState({ id: "" });
+            list.reload();
+          }}
+        />
       ) : (
         <div className="grid flex-1 place-items-center max-md:hidden">
           <EmptyState icon={<MessagesSquare />} title="Choose a conversation">

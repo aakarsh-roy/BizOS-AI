@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button, IconButton } from "@/components/ui/button";
 import { useApi } from "@/hooks/use-api";
 import { visitorName } from "@/lib/inbox";
+import { cn } from "@/lib/utils";
 import type { Conversation, ConversationList } from "@/types";
 
 /** Conversations that were not waiting at the last check. The first check only sets the starting point. */
@@ -69,9 +70,16 @@ export function WaitingAlert({ arrivals, onDismiss }: WaitingAlertProps) {
   const people = arrivals.filter(({ id }) => !(inInbox && id === open));
   const first = people[0];
   return (
-    <div role="status" className="pointer-events-none fixed inset-x-4 top-16 z-60 flex justify-end lg:right-8">
+    <div
+      role="status"
+      className={cn(
+        "pointer-events-none fixed inset-x-4 top-16 z-60 flex justify-center md:top-auto md:bottom-20 lg:bottom-6",
+        // In the inbox it sits over the list, never over the reply box.
+        inInbox ? "md:right-auto md:w-72 lg:left-64 lg:w-76" : "md:left-auto md:w-96 lg:right-8",
+      )}
+    >
       {first && (
-        <div className="pointer-events-auto flex w-full max-w-sm animate-pop items-start gap-3 rounded-md border border-attention-line bg-raised p-3 pr-2 shadow-float max-sm:mx-auto">
+        <div className="pointer-events-auto flex w-full max-w-sm animate-pop items-start gap-3 rounded-md border border-attention-line bg-raised p-3 pr-2 shadow-float">
           <Hand aria-hidden="true" className="mt-1 size-5 shrink-0 text-attention-text" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-semibold">
