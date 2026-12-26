@@ -173,34 +173,50 @@ async def clear_counter(key: str, window_seconds: int) -> None:
 
 # ── Job queue ───────────────────────────────────────────────────────────────
 async def enqueue_job(kind: str, workspace_id: str | None, payload: dict, delay: float = 0, key: str | None = None) -> str | None:
+    """With a key, only one such job exists at a time. Asking again while it runs makes it run once more afterwards."""
+    jobs, run_at = get_database().jobs, now() + timedelta(seconds=delay)
     doc = {"kind": kind, "company_id": workspace_id, "payload": payload, "status": "queued", "attempts": 0,
-           "run_at": now() + timedelta(seconds=delay), "lease_until": None, "error": None, "created_at": now()}
+           "run_at": run_at, "lease_until": None, "error": None, "created_at": now()}
     if key:
         doc["key"] = key
-    try:
-        return str((await get_database().jobs.insert_one(doc)).inserted_id)
-    except DuplicateKeyError:
-        return None
+    for _ in range(5):
+        try:
+            return str((await jobs.insert_one(doc)).inserted_id)
+        except DuplicateKeyError:
+            # The running job may already have read the old data. A waiting one has not, and need not wait longer.
+            if (await jobs.update_one({"key": key, "status": "running"}, {"$set": {"again": True}})).matched_count or \
+               (await jobs.update_one({"key": key, "status": "queued"}, {"$min": {"run_at": run_at}})).matched_count:
+                return None
+    return None
 
 
-async def claim_job(lease_seconds: int) -> dict | None:
-    t = now()
+async def claim_job(lease_seconds: int, kind: str | None = None) -> dict | None:
+    t, only = now(), {"kind": kind} if kind else {}
     return await get_database().jobs.find_one_and_update(
-        {"$or": [{"status": "queued", "run_at": {"$lte": t}}, {"status": "running", "lease_until": {"$lte": t}}]},
-        {"$set": {"status": "running", "lease_until": t + timedelta(seconds=lease_seconds)}, "$inc": {"attempts": 1}},
+        {"$or": [{"status": "queued", "run_at": {"$lte": t}}, {"status": "running", "lease_until": {"$lte": t}}]} | only,
+        {"$set": {"status": "running", "lease_until": t + timedelta(seconds=lease_seconds)}, "$inc": {"attempts": 1}, "$unset": {"again": ""}},
         sort=[("run_at", 1)], return_document=ReturnDocument.AFTER)
 
 
-async def extend_job(job_id, lease_seconds: int) -> None:
-    await get_database().jobs.update_one({"_id": job_id, "status": "running"},
-                                         {"$set": {"lease_until": now() + timedelta(seconds=lease_seconds)}})
+def _held(job: dict) -> dict:
+    """Matches only while this worker still holds the job, not after another one took over an expired lease."""
+    return {"_id": job["_id"], "status": "running", "attempts": job["attempts"]}
 
 
-async def finish_job(job_id, changes: dict, drop_key: bool = True) -> None:
-    update: dict = {"$set": changes}
-    if drop_key:
-        update["$unset"] = {"key": ""}
-    await get_database().jobs.update_one({"_id": job_id}, update)
+async def extend_job(job: dict, lease_seconds: int) -> None:
+    await get_database().jobs.update_one(_held(job), {"$set": {"lease_until": now() + timedelta(seconds=lease_seconds)}})
+
+
+async def requeue_job(job: dict, changes: dict) -> None:
+    await get_database().jobs.update_one(_held(job), {"$set": changes | {"status": "queued"}})
+
+
+async def finish_job(job: dict, changes: dict) -> None:
+    """Close the job. Its payload is dropped: it can hold one-time links and visitors' words, which must not stay behind."""
+    jobs = get_database().jobs
+    closed = await jobs.update_one(_held(job) | {"again": {"$ne": True}}, {"$set": changes | {"finished_at": now()}, "$unset": {"key": "", "payload": ""}})
+    if not closed.matched_count:
+        await jobs.update_one(_held(job) | {"again": True}, {"$set": {"status": "queued", "run_at": now(), "attempts": 0}, "$unset": {"again": ""}})
 
 
 async def take_turn(name: str, every_seconds: int) -> bool:

@@ -5,6 +5,8 @@ import pytest
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.db import system
+from app.db.client import get_database
 from tests.conftest import new_client
 
 GOOD = {"ENVIRONMENT": "production", "JWT_SECRET_KEY": "k" * 40, "FRONTEND_URL": "https://chat.example.com"}
@@ -172,3 +174,45 @@ async def test_invitation_links_are_not_logged(client, monkeypatch):
     monkeypatch.setattr("app.core.middleware.log.info", lambda msg, extra=None: lines.append(extra))
     await client.get("/api/auth/invite/this-is-a-one-time-secret")
     assert lines and "one-time" not in str(lines) and lines[0]["path"] == "/api/auth/invite/***"
+
+
+# ── Job queue ──────────────────────────────────────────────────────────────
+@pytest.fixture
+async def empty_queue():
+    await get_database().jobs.delete_many({})
+
+
+async def test_request_during_a_running_job_runs_it_again(empty_queue):
+    await system.enqueue_job("retention", None, {}, key="k:1")
+    job = await system.claim_job(60)
+    assert await system.enqueue_job("retention", None, {}, key="k:1") is None
+    await system.finish_job(job, {"status": "done"})
+    second = await system.claim_job(60)
+    assert second and second["_id"] == job["_id"] and second["attempts"] == 1
+    await system.finish_job(second, {"status": "done"})
+    assert await system.claim_job(60) is None
+    assert await system.enqueue_job("retention", None, {}, key="k:1")
+
+
+async def test_request_during_a_retry_pause_runs_at_once(empty_queue):
+    await system.enqueue_job("retention", None, {}, key="k:2", delay=300)
+    assert await system.claim_job(60) is None
+    await system.enqueue_job("retention", None, {}, key="k:2")
+    assert await system.claim_job(60)
+
+
+async def test_worker_that_lost_its_lease_cannot_close_the_job(empty_queue):
+    await system.enqueue_job("retention", None, {}, key="k:3")
+    slow = await system.claim_job(0)
+    fast = await system.claim_job(60)
+    assert slow["_id"] == fast["_id"]
+    await system.finish_job(slow, {"status": "failed"})
+    await system.extend_job(slow, 9999)
+    now_stored = await get_database().jobs.find_one({"_id": fast["_id"]})
+    assert now_stored["status"] == "running" and now_stored["key"] == "k:3" and now_stored["lease_until"] == fast["lease_until"]
+
+
+async def test_email_does_not_wait_behind_imports(empty_queue):
+    await system.enqueue_job("ingest", "0" * 24, {"source_id": "x"})
+    await system.enqueue_job("email", None, {"to": "a@example.com"})
+    assert (await system.claim_job(60, "email"))["kind"] == "email" and await system.claim_job(60, "email") is None
