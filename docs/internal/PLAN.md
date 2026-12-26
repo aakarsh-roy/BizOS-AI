@@ -16,6 +16,7 @@ Source of truth for scope. Order: broken things, security, core quality, UI, P1,
 | Browser talks to one domain; Next.js forwards `/api` | httpOnly cookies work without third-party cookie problems, and the snippet is one line. |
 | Job queue in MongoDB | Survives restarts, retries, no extra service to run. |
 | Live handoff by short polling (2.5 s) | Works on every host and with several instances. |
+| Merge reviewed branches with git instead of pull requests | The available GitHub integration adds an attribution footer to pull requests, which the brief forbids. |
 | `master` is the release branch | It is the repository's existing default branch. "main" in the brief is read as `master`. |
 
 ## Backlog and acceptance criteria

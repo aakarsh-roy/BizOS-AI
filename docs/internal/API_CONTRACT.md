@@ -117,9 +117,9 @@ Snippet: `<script src="https://APP/widget.js" data-bot="PUBLIC_ID" async></scrip
   config = `{name, welcome_message, appearance, suggested_questions, greeting, consent, actions, booking_url, whatsapp_number, powered_by: {text,url}|null, away: {active, message}, handoff: boolean}`.
   403 `origin_not_allowed`, 404 `bot_not_found`.
 - All other calls: `Authorization: Bearer <token>`. On 401, request a new session with `resume_token` and retry once.
-- POST /widget/chat `{message (max 2000), conversation_id?, client_id}` → stream. Repeating a `client_id` does not duplicate the visitor message (used by retry).
-- GET /widget/messages?conversation_id&after → `{messages, status}` (poll every 2.5 s while status is waiting/human and the panel is open)
-- POST /widget/feedback `{message_id, rating: "up"|"down"}`; POST /widget/handoff `{conversation_id}` → `{status, message}`
+- POST /widget/chat `{message (max 2000), conversation_id?, client_id}` → stream. Repeating a `client_id` does not duplicate the visitor message (used by retry); if the answer was already finished it is replayed, not generated again.
+- GET /widget/messages?conversation_id&after → `{messages, status}` (messages can repeat: ignore IDs you already have; poll every 2.5 s while status is waiting/human and the panel is open)
+- POST /widget/feedback `{message_id, rating: "up"|"down"}`; POST /widget/handoff `{conversation_id?}` → `{conversation_id, status, message}` (creates the conversation when none exists yet)
 - POST /widget/contact `{name, email, phone?, message, conversation_id?}` → `{reference}`
 - POST /widget/reset → `{ok}` (next message starts a new conversation); DELETE /widget/me → deletes this visitor's data
 

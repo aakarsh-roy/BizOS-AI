@@ -1,110 +1,80 @@
-"""
-BizOS AI — FastAPI Application Entry Point
-"""
-
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
-from slowapi import _rate_limit_exceeded_handler
-from slowapi.errors import RateLimitExceeded
 from contextlib import asynccontextmanager
 
-import sys
-if sys.platform == "win32":
-    import asyncio
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
-    # Prevent aiohttp from hanging on import in Windows Python 3.13
-    sys.modules['aiohttp'] = None
+from fastapi import APIRouter, FastAPI
+from fastapi.responses import HTMLResponse, JSONResponse
 
-from app.config import get_settings
-from app.database import connect_to_mongo, close_mongo_connection
-from app.middleware.rate_limit import limiter
+from app.api import account, analytics, auth, chatbot, inbox, knowledge, records, v1, widget, workspace
+from app.core.config import get_settings
+from app.core.errors import NotFound, install_error_handlers
+from app.core.logging import get_logger, setup_logging
+from app.core.middleware import PlatformMiddleware
+from app.core.observability import setup_error_tracking
+from app.db.client import connect, disconnect, ping
+from app.db.schema import prepare_database
+from app.jobs.worker import Worker
 
 settings = get_settings()
+setup_logging(settings.LOG_LEVEL, settings.LOG_FORMAT)
+log = get_logger("app")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Startup and shutdown events."""
-    await connect_to_mongo()
+    setup_error_tracking()
+    await connect()
+    await prepare_database()
+    worker = Worker()
+    if settings.RUN_WORKER:
+        worker.start()
+        # Load the answer engine and search model now, not on the first visitor's question.
+        from app.ai.embeddings import get_embedder
+        from app.ai.provider import get_model
+        get_model()
+        await get_embedder().query("warm up")
+    app.state.ready = True
+    log.info("started", extra={"environment": settings.ENVIRONMENT, "engine": settings.llm_mode})
     yield
-    await close_mongo_connection()
+    # New traffic stops first, then running jobs get time to finish.
+    app.state.ready = False
+    await worker.stop()
+    await disconnect()
+    log.info("stopped")
 
 
-app = FastAPI(
-    title=settings.APP_NAME,
-    description="AI-powered business assistant platform",
-    version="1.0.0",
-    lifespan=lifespan,
-)
+app = FastAPI(title=settings.BRAND_NAME, version="1.0.0", lifespan=lifespan, docs_url=None, redoc_url=None,
+              openapi_url=None if settings.is_production else "/api/openapi.json", redirect_slashes=False)
+app.state.ready = False
+install_error_handlers(app)
+app.add_middleware(PlatformMiddleware)
 
-# Rate limiter state
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
-
-# CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[settings.FRONTEND_URL],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+api = APIRouter(prefix="/api")
+for module in (auth, workspace, chatbot, knowledge, inbox, records, analytics, account, widget, v1):
+    api.include_router(module.router)
 
 
-# ─── Global Exception Handlers ──────────────────────────────────────────────
-
-@app.exception_handler(404)
-async def not_found_handler(request: Request, exc):
-    return JSONResponse(
-        status_code=404,
-        content={"success": False, "message": "Resource not found"},
-    )
+@api.get("/health/live", tags=["health"])
+async def live():
+    return {"status": "ok"}
 
 
-@app.exception_handler(500)
-async def internal_error_handler(request: Request, exc):
-    return JSONResponse(
-        status_code=500,
-        content={"success": False, "message": "Internal server error"},
-    )
+@api.get("/health/ready", tags=["health"])
+async def ready():
+    ok = app.state.ready and await ping()
+    return JSONResponse({"status": "ok" if ok else "unavailable"}, status_code=200 if ok else 503)
 
 
-@app.exception_handler(Exception)
-async def global_exception_handler(request: Request, exc: Exception):
-    if settings.DEBUG:
-        detail = str(exc)
-    else:
-        detail = "An unexpected error occurred"
-    return JSONResponse(
-        status_code=500,
-        content={"success": False, "message": detail},
-    )
+app.include_router(api)
 
 
-# ─── Import & Register Routers ──────────────────────────────────────────────
-
-from app.api.auth import router as auth_router
-from app.api.company import router as company_router
-from app.api.documents import router as documents_router
-from app.api.chat import router as chat_router
-from app.api.chatbot import router as chatbot_router
-from app.api.tickets import router as tickets_router
-from app.api.leads import router as leads_router
-from app.api.analytics import router as analytics_router
-from app.api.website import router as website_router
-
-app.include_router(auth_router, prefix="/api/auth", tags=["Authentication"])
-app.include_router(company_router, prefix="/api/companies", tags=["Companies"])
-app.include_router(documents_router, prefix="/api/documents", tags=["Documents"])
-app.include_router(chat_router, prefix="/api/chat", tags=["Chat"])
-app.include_router(chatbot_router, prefix="/api/chatbot", tags=["Chatbot"])
-app.include_router(tickets_router, prefix="/api/tickets", tags=["Tickets"])
-app.include_router(leads_router, prefix="/api/leads", tags=["Leads"])
-app.include_router(analytics_router, prefix="/api/analytics", tags=["Analytics"])
-app.include_router(website_router, prefix="/api/knowledge", tags=["Knowledge"])
-
-
-@app.get("/api/health")
-async def health_check():
-    return {"success": True, "message": "BizOS AI is running"}
+@app.get("/demo-store", include_in_schema=False)
+@app.get("/demo-store/{page}", include_in_schema=False)
+async def demo_store(page: str = "index"):
+    """A fictional shop's website with the live widget. Exists only while a demo workspace is installed."""
+    from app.db.system import demo_bot_id
+    from app.demo.seed import page_names, render
+    bot_id = await demo_bot_id()
+    if not bot_id or page not in page_names():
+        raise NotFound("This page")
+    # The page plays the part of a customer's website, so it gets ordinary page rules instead of the API's.
+    return HTMLResponse(render(page, bot_id), headers={"Content-Security-Policy": "default-src 'self' data:; script-src 'self' "
+                        f"{settings.app_url}; style-src 'unsafe-inline'; img-src * data:; connect-src *; frame-ancestors 'none'"})
