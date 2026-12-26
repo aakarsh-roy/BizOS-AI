@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard preview</title>
+<style>body { font: 16px/1.6 sans-serif; margin: 24px; background: #f6f6f4; } #stage { width: 400px; max-width: 100%; height: 620px; }</style>
+</head>
+<body>
+<p><button id="change">Change settings</button></p>
+<div id="stage"></div>
+<script src="/widget.js"></script>
+<script>
+  const config = {
+    name: "Meera Home Studio", welcome_message: "Hello! How can I help?", suggested_questions: ["Where are you located?"],
+    appearance: { color: "#7a3e9d", position: "right", theme: "light" }, handoff: true, greeting: { enabled: true, delay_seconds: 0, text: "Need help?" },
+  };
+  window.preview = BizChat.preview(document.getElementById("stage"), config);
+  document.getElementById("change").onclick = () =>
+    preview.update({ ...config, name: "New name", appearance: { color: "#ffd60a", position: "left", theme: "dark" } });
+</script>
+</body>
+</html>

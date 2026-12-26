@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Plain shop page</title>
+<style>
+  body { font: 16px/1.6 Georgia, serif; margin: 0 auto; max-width: 720px; padding: 24px; color: #222; }
+  .tile { height: 180px; background: #ece7df; margin: 16px 0; }
+</style>
+</head>
+<body>
+<h1>Handmade home goods</h1>
+<p>Try <a href="?bot=dark">dark</a>, <a href="?bot=left">left</a>, <a href="?bot=yellow">yellow</a>, <a href="?bot=consent">consent</a>, <a href="?bot=away">away</a>, <a href="?bot=demo&lang=hi">Hindi</a>.</p>
+<button id="host-button" onclick="BizChat.open()">Open from the page</button>
+<div class="tile"></div><p>Linen, cotton and wool, woven in small batches.</p>
+<div class="tile"></div><p>Each piece is made to order.</p>
+<div class="tile"></div><p>Visit the workshop any weekday.</p>
+<div class="tile"></div>
+<script>
+  // Stands in for the pasted snippet, with the chatbot chosen by the address.
+  const q = new URLSearchParams(location.search);
+  const s = document.createElement("script");
+  s.src = "/widget.js";
+  s.async = true;
+  s.dataset.bot = q.get("bot") || "demo";
+  s.dataset.api = "http://localhost:4101/api";
+  if (q.get("lang")) s.dataset.lang = q.get("lang");
+  document.body.append(s);
+  if (q.has("twice")) document.body.append(s.cloneNode());
+</script>
+</body>
+</html>
