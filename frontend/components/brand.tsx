@@ -1,8 +1,9 @@
 "use client";
 
+// clsx and not cn(): this file is part of the public page, which stays free of tailwind-merge.
+import { clsx } from "clsx";
 import { createContext, use, type ReactNode } from "react";
 import type { Brand } from "@/lib/brand";
-import { cn } from "@/lib/utils";
 
 const BrandContext = createContext<Brand | null>(null);
 
@@ -19,7 +20,7 @@ export function useBrand(): Brand {
 /** Desk bell: the default mark until a deployment sets its own logo. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={cn("size-7", className)}>
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={clsx("size-7", className)}>
       <rect width="32" height="32" rx="7" fill="var(--brand)" />
       <path
         fill="var(--brand-ink)"
@@ -32,7 +33,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function BrandLogo({ className }: { className?: string }) {
   const { name, logoUrl } = useBrand();
   return (
-    <span className={cn("inline-flex min-w-0 items-center gap-2.5", className)}>
+    <span className={clsx("inline-flex min-w-0 items-center gap-2.5", className)}>
       {logoUrl ? (
         // Plain img: the address is set at runtime, so its host cannot be listed in the build.
         // eslint-disable-next-line @next/next/no-img-element

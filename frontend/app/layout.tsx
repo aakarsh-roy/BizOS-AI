@@ -2,8 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import type { CSSProperties, ReactNode } from "react";
 import { BrandProvider } from "@/components/brand";
-import { ThemeProvider } from "@/components/theme";
-import { ToastProvider } from "@/components/ui/toast";
+import { ThemeProvider } from "@/components/theme-provider";
 import { brandStyle, getAppUrl, getBrand } from "@/lib/brand";
 import { fontVariables } from "@/lib/fonts";
 import { parseTheme, THEME_COOKIE } from "@/lib/theme";
@@ -43,9 +42,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     <html lang="en" data-theme={theme} className={fontVariables} style={brandStyle(brand) as CSSProperties}>
       <body>
         <BrandProvider brand={brand}>
-          <ThemeProvider initial={theme}>
-            <ToastProvider>{children}</ToastProvider>
-          </ThemeProvider>
+          <ThemeProvider initial={theme}>{children}</ThemeProvider>
         </BrandProvider>
       </body>
     </html>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand";
-import { ThemeMenu } from "@/components/theme";
+import { ThemeMenu } from "@/components/theme-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { CountBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -84,7 +84,7 @@ function BottomBar({ waiting, onMenu }: { waiting: number; onMenu: () => void })
                 <span className="relative">
                   <Icon aria-hidden="true" className="size-5" />
                   {href === "/inbox" && (
-                    <span className="absolute -top-2 left-3">
+                    <span className="absolute -top-1.5 left-3">
                       <CountBadge count={waiting} label={WAITING} />
                     </span>
                   )}
