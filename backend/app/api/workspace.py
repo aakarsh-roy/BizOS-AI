@@ -31,6 +31,7 @@ def clean_url(value: str | None) -> str | None:
     if "://" not in value:
         value = f"https://{value}"
     parts = urlsplit(value)
+    parts.port  # noqa: B018  raises ValueError when it is not a valid port
     if parts.scheme not in ("http", "https") or not parts.hostname or ("." not in parts.hostname and parts.hostname != "localhost") or len(value) > 500 or parts.username:
         raise ValueError("Enter a full web address, for example https://yourshop.com")
     return value

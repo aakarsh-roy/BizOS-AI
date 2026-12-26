@@ -32,7 +32,7 @@ async def _run(job: dict, last_attempt: bool) -> None:
         await deliver(db, p["delivery_id"])
     elif kind == "knowledge_gap":
         from app.services.gaps import record_gap
-        await record_gap(db, p["question"], p["query"])
+        await record_gap(db, p["question"], p["query"], p.get("conversation_id"))
     elif kind == "retention":
         from app.services.privacy import apply_retention
         removed = await apply_retention(db, p["days"])

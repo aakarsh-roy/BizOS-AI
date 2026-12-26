@@ -37,10 +37,11 @@ def lead_view(d: dict, names: dict[str, str]) -> dict:
 
 
 async def create_ticket(db: TenantDB, *, title: str, description: str, priority: str, source: str, requester: dict | None = None,
-                        conversation_id: str | None = None, created_by: str | None = None, assignee_id: str | None = None) -> dict:
+                        conversation_id: str | None = None, created_by: str | None = None, assignee_id: str | None = None,
+                        visitor_id: str | None = None) -> dict:
     t = now()
     doc: dict = {"number": await db.next_number("ticket"), "title": title, "description": description, "priority": priority, "status": "open",
-           "source": source, "requester": requester or {}, "conversation_id": conversation_id, "created_by": created_by or source,
+           "source": source, "requester": requester or {}, "conversation_id": conversation_id, "visitor_id": visitor_id, "created_by": created_by or source,
            "assigned_to": assignee_id, "notes": [], "created_at": t, "updated_at": t}
     doc["_id"] = await db.tickets.insert(doc)
     if conversation_id:

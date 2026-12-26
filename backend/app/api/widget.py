@@ -68,7 +68,11 @@ def _origin_of(request: Request) -> str | None:
     origin = request.headers.get("origin") or request.headers.get("referer")
     if not origin or origin == "null":
         return None
-    parts = urlsplit(origin)
+    try:
+        parts = urlsplit(origin)
+        parts.port  # noqa: B018  raises ValueError when it is not a valid port
+    except ValueError:
+        return None
     return f"{parts.scheme}://{parts.netloc.lower()}" if parts.hostname else None
 
 
@@ -185,6 +189,7 @@ async def feedback(body: Feedback, v: Visitor = Depends(visitor)):
 @router.post("/handoff")
 async def handoff(body: Handoff, request: Request, v: Visitor = Depends(visitor)):
     await limit("widget-action", v.id, 30)
+    await limit("widget-handoff-ip", v.ip, 20, 600)  # each one emails the team, and a new visitor costs nothing
     bot = await _bot(v, request)
     if not bot["actions"].get("handoff"):
         raise Forbidden("Talking to a person is not available here.")
@@ -211,7 +216,7 @@ async def contact(body: Contact, request: Request, v: Visitor = Depends(visitor)
     await v.db.visitors.update_one({"visitor_id": v.id}, {"$set": {"name": body.name, "email": body.email.lower()}})
     await save_lead(v.db, name=body.name, email=body.email, phone=body.phone, interest=body.message, source="form", conversation_id=conversation_id, visitor_id=v.id)
     ticket = await create_ticket(v.db, title=f"Message from {body.name}", description=body.message, priority="medium", source="form",
-                                 requester={"name": body.name, "email": body.email.lower()}, conversation_id=conversation_id)
+                                 requester={"name": body.name, "email": body.email.lower()}, conversation_id=conversation_id, visitor_id=v.id)
     return {"reference": f"T-{ticket['number']}"}
 
 
