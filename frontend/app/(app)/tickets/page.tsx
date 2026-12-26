@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { SkeletonRows } from "@/components/ui/states";
+import { Suspense } from "react";
+import { Tickets } from "@/components/records/tickets";
 
 export const metadata: Metadata = { title: "Tickets" };
 
 export default function TicketsPage() {
   return (
-    <>
-      <PageHeader title="Tickets" description="Requests your team needs to follow up." />
-      <Card>
-        <SkeletonRows />
-      </Card>
-    </>
+    <Suspense>
+      <Tickets />
+    </Suspense>
   );
 }

@@ -19,6 +19,16 @@ export function formatRelative(iso: string, now: Date = new Date()): string {
   return relative.format(Math.trunc(seconds / size) || Math.sign(seconds), unit);
 }
 
+/** For narrow lists: "now", "5 min", "3 h", "2 d", then the date. */
+export function formatAge(iso: string, now: Date = new Date()): string {
+  const seconds = Math.max(0, (now.getTime() - new Date(iso).getTime()) / 1000);
+  if (seconds < 60) return "now";
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min`;
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} h`;
+  if (seconds < 7 * 86400) return `${Math.floor(seconds / 86400)} d`;
+  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 }
