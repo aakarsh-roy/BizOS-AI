@@ -74,7 +74,8 @@ class AcceptInvite(Token):
 
 def user_view(u: dict) -> dict:
     return {"id": str(u["_id"]), "name": u["name"], "email": u["email"], "role": u.get("role") if u.get("company_id") else None,
-            "email_verified": u.get("email_verified", True), "is_superadmin": is_superadmin(u)}
+            # Without SMTP nobody receives a link, so nobody is asked to confirm.
+            "email_verified": u.get("email_verified", True) or not get_settings().verification_required, "is_superadmin": is_superadmin(u)}
 
 
 def workspace_view(w: dict) -> dict:

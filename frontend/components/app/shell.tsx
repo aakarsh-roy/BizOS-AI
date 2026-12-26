@@ -153,7 +153,7 @@ function VerifyEmailNotice({ className }: { className?: string }) {
         </Button>
       }
     >
-      Open the link we sent to {user.email}. Until then we can&apos;t email you about new leads and chats.
+      Open the link we sent to {user.email}. Until then you can look around, but not change anything.
     </Notice>
   );
 }

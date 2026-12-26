@@ -8,8 +8,8 @@ const PRIVATE = ["/overview", "/inbox", "/leads", "/tickets", "/knowledge", "/kn
 
 async function check(page, path) {
   await page.goto(path);
-  await page.waitForLoadState("networkidle").catch(() => {});
   await expect(page.locator("h1").first()).toBeVisible();
+  await expect(page.locator('[role="status"]:has-text("Loading")')).toHaveCount(0);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
   const bad = violations.filter((v) => ["serious", "critical"].includes(v.impact)).map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 3)}`);
   expect.soft(bad, `${path}`).toEqual([]);

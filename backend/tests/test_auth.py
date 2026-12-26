@@ -98,7 +98,10 @@ async def test_expired_and_forged_tokens(alice):
             assert r.status_code == 401 and r.json()["error"]["code"] == "session_expired"
 
 
-async def test_verify_email_once(alice):
+async def test_verify_email_once(alice, monkeypatch):
+    from app.core.config import get_settings
+    assert (await alice.get("/api/auth/me")).json()["user"]["email_verified"] is True, "nobody is asked while no email can be sent"
+    monkeypatch.setattr(get_settings(), "REQUIRE_EMAIL_VERIFICATION", True)
     assert (await alice.get("/api/auth/me")).json()["user"]["email_verified"] is False
     token = await link_from_email(alice.email, "confirm")
     assert (await alice.post("/api/auth/verify-email", json={"token": token})).status_code == 200

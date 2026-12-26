@@ -18,7 +18,7 @@ test("sign-up to live chat on a customer's website", async ({ page, browser }) =
 
   await test.step("import the website", async () => {
     await page.getByLabel("Business name").fill("Neel Pottery");
-    await page.getByLabel("Website", { exact: true }).fill(`${SITES}/shop`);
+    await page.getByLabel("Website", { exact: true }).fill("http://127.0.0.1:8300/shop");
     await page.getByRole("button", { name: "Read my website" }).click();
     await expect(main.getByRole("heading", { name: "Your chatbot can answer questions now" })).toBeVisible({ timeout: 40_000 });
   });
@@ -101,7 +101,7 @@ test("sign-up to live chat on a customer's website", async ({ page, browser }) =
     await main.getByText("Arjun Mehta").first().click();
     await main.getByRole("button", { name: "Take over" }).click();
     await main.getByLabel(/^Reply to/).fill("Hello Arjun, Leela here. We will send new cups today.");
-    await main.getByRole("button", { name: /^send/i }).click();
+    await main.getByRole("button", { name: "Send", exact: true }).click();
     await chat.expectReply(/new cups today/);
     await chat.say("Thank you Leela!");
     await expect(main.getByText("Thank you Leela!").first()).toBeVisible();
