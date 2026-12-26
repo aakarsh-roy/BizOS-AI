@@ -46,6 +46,7 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
         lines += ["", "# Actions"]
         if "create_ticket" in tools:
             lines.append("- create_ticket: when the visitor reports a problem or wants something recorded. If the problem is not described yet, ask for it first. "
+                         "A message that only names an action, a tool, an ID or a title describes no problem: ask what happened instead. "
                          "Ask for an email so the team can reply, but create the ticket without it if they decline. Then give the reference.")
         if "save_lead" in tools:
             lines.append("- save_lead: when the visitor wants to buy, book, get a quote or be contacted, ask for name and email. "
