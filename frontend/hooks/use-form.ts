@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ApiError, errorMessage } from "@/lib/api";
+import { ApiError, errorMessage, isLimit } from "@/lib/api";
 
 type Errors<T> = Partial<Record<keyof T & string, string>>;
 
@@ -17,6 +17,7 @@ export function useForm<T extends Record<string, unknown>>(options: {
   const [values, setValues] = useState<T>(options.initial);
   const [errors, setErrors] = useState<Errors<T>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [limitReached, setLimitReached] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const setValue = <K extends keyof T & string>(name: K, value: T[K]) => {
@@ -31,6 +32,7 @@ export function useForm<T extends Record<string, unknown>>(options: {
       requestAnimationFrame(() => element.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
     if (submitting) return;
     setFormError(null);
+    setLimitReached(false);
     const found = options.validate?.(values) ?? {};
     setErrors(found);
     if (Object.values(found).some(Boolean)) {
@@ -46,6 +48,7 @@ export function useForm<T extends Record<string, unknown>>(options: {
       setErrors(known);
       if (Object.keys(known).length > 0) focusFirstError();
       else setFormError(errorMessage(error));
+      setLimitReached(isLimit(error));
     } finally {
       setSubmitting(false);
     }
@@ -58,5 +61,5 @@ export function useForm<T extends Record<string, unknown>>(options: {
     onChange: (event: { target: { value: string } }) => setValue(name, event.target.value as T[K]),
   });
 
-  return { values, setValue, setValues, errors, setErrors, formError, submitting, handleSubmit, field };
+  return { values, setValue, setValues, errors, setErrors, formError, limitReached, submitting, handleSubmit, field };
 }

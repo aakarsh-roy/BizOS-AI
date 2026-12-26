@@ -51,6 +51,11 @@ export function isAbort(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
+/** The plan does not include this. The way forward is the billing page. */
+export function isLimit(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "limit_reached";
+}
+
 export function apiUrl(path: string, params?: Params): string {
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params ?? {})) {
