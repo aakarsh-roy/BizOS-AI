@@ -23,8 +23,8 @@ interface RecordSheetProps {
   title: string;
   record: { source: RecordSource; created_at: string; conversation_id: string | null } | undefined;
   error: ApiError | undefined;
-  /** Typed text that is not saved yet. Closing then asks first. */
-  dirty: boolean;
+  /** True while typed text is not saved yet. Closing then asks first. */
+  isDirty: () => boolean;
   onRetry: () => void;
   onDelete: () => Promise<unknown>;
   onClose: (deleted: boolean) => void;
@@ -32,7 +32,7 @@ interface RecordSheetProps {
 }
 
 /** The frame around the details of a lead or a ticket. */
-export function RecordSheet({ noun, title, record, error, dirty, onRetry, onDelete, onClose, children }: RecordSheetProps) {
+export function RecordSheet({ noun, title, record, error, isDirty, onRetry, onDelete, onClose, children }: RecordSheetProps) {
   const { can } = useSession();
   const toast = useToast();
   const [asking, setAsking] = useState<"delete" | "discard" | null>(null);
@@ -42,7 +42,7 @@ export function RecordSheet({ noun, title, record, error, dirty, onRetry, onDele
       open
       onOpenChange={(open) => {
         if (open) return;
-        if (dirty) setAsking("discard");
+        if (isDirty()) setAsking("discard");
         else onClose(false);
       }}
       title={record ? title : missing ? `This ${noun} is not here` : `Opening the ${noun}`}

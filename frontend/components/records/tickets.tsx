@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Ticket as TicketIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { statusOptions, StatusPill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -67,18 +67,15 @@ export function Tickets() {
           {
             key: "title",
             header: "Ticket",
-            width: "36%",
+            width: "45%",
             cell: (ticket) => (
               <>
-                <span className="block text-xs font-medium text-muted">{ticket.reference}</span>
+                <span className="block text-xs font-medium break-words text-muted">
+                  {[ticket.reference, ticket.requester.name ?? ticket.requester.email].filter(Boolean).join(" from ")}
+                </span>
                 <span className="line-clamp-2">{ticket.title}</span>
               </>
             ),
-          },
-          {
-            key: "requester",
-            header: "From",
-            cell: (ticket) => <span className="block max-w-52 truncate">{ticket.requester.name ?? ticket.requester.email ?? "–"}</span>,
           },
           { key: "priority", header: "Priority", cell: (ticket) => <StatusPill kind="priority" status={ticket.priority} /> },
           { key: "status", header: "Status", cell: (ticket) => <StatusPill kind="ticket" status={ticket.status} /> },
@@ -184,7 +181,11 @@ function NewTicket({ onAdded, onCancel }: { onAdded: (ticket: Ticket) => void; o
 
 function TicketSheet({ id, onChanged, onClose }: { id: string; onChanged: () => void; onClose: () => void }) {
   const { record: ticket, error, reload, patch, save, addNote } = useRecord<Ticket>("ticket", id, onChanged);
-  const [dirty, setDirty] = useState(false);
+  // A ref and not state: closing right after the last key must already see it.
+  const dirty = useRef(false);
+  const setDirty = useCallback((value: boolean) => {
+    dirty.current = value;
+  }, []);
   const assignees = useAssigneeOptions(ticket?.assignee ?? null);
   return (
     <RecordSheet
@@ -192,7 +193,7 @@ function TicketSheet({ id, onChanged, onClose }: { id: string; onChanged: () => 
       title={ticket ? `${ticket.reference}: ${ticket.title}` : ""}
       record={ticket}
       error={error}
-      dirty={dirty}
+      isDirty={() => dirty.current}
       onRetry={reload}
       onDelete={() => api.delete(`/tickets/${id}`)}
       onClose={(deleted) => {

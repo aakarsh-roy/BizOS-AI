@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { statusOptions, StatusPill } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,6 +68,7 @@ export function Leads() {
           {
             key: "contact",
             header: "Contact",
+            width: "13rem",
             cell: (lead) => (
               <span className="grid max-sm:text-right">
                 <span className="max-w-60 truncate">{lead.email}</span>
@@ -79,7 +80,6 @@ export function Leads() {
             key: "interest",
             header: "Interested in",
             hideWhenStacked: true,
-            width: "30%",
             cell: (lead) => <span className="line-clamp-2">{lead.interest ?? "–"}</span>,
           },
           { key: "status", header: "Status", cell: (lead) => <StatusPill kind="lead" status={lead.status} /> },
@@ -130,7 +130,7 @@ export function When({ iso }: { iso: string }) {
 
 const checkLead = ({ name, email }: { name: string; email: string }) => ({
   name: name.trim() ? undefined : "Enter a name",
-  email: checkEmail(email),
+  email: email.trim() ? checkEmail(email) : "Enter an email address",
 });
 
 function NewLead({ onAdded, onCancel }: { onAdded: (lead: Lead) => void; onCancel: () => void }) {
@@ -186,7 +186,11 @@ function LeadFields({ form }: { form: LeadForm }) {
 
 function LeadSheet({ id, onChanged, onClose }: { id: string; onChanged: () => void; onClose: () => void }) {
   const { record: lead, error, reload, patch, save, addNote } = useRecord<Lead>("lead", id, onChanged);
-  const [dirty, setDirty] = useState(false);
+  // A ref and not state: closing right after the last key must already see it.
+  const dirty = useRef(false);
+  const setDirty = useCallback((value: boolean) => {
+    dirty.current = value;
+  }, []);
   const assignees = useAssigneeOptions(lead?.assignee ?? null);
   return (
     <RecordSheet
@@ -194,7 +198,7 @@ function LeadSheet({ id, onChanged, onClose }: { id: string; onChanged: () => vo
       title={lead?.name ?? ""}
       record={lead}
       error={error}
-      dirty={dirty}
+      isDirty={() => dirty.current}
       onRetry={reload}
       onDelete={() => api.delete(`/leads/${id}`)}
       onClose={(deleted) => {
