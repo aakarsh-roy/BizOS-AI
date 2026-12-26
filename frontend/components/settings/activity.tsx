@@ -32,9 +32,21 @@ export function ActivitySettings() {
             rows={data.items}
             rowKey={(entry) => entry.id}
             columns={[
-              { key: "summary", header: "What", cell: (entry) => <span className="font-medium break-words">{entry.summary}</span> },
-              { key: "actor", header: "Who", width: "11rem", cell: (entry) => entry.actor },
-              { key: "when", header: "When", width: "12rem", cell: (entry) => formatDateTime(entry.created_at) },
+              {
+                key: "summary",
+                header: "What",
+                cell: (entry) => (
+                  <>
+                    <span className="block font-medium break-words">{entry.summary}</span>
+                    {/* One line on phones instead of a labelled row for each fact. */}
+                    <span className="block font-normal text-muted @min-[40rem]:hidden">
+                      {entry.actor}, {formatDateTime(entry.created_at)}
+                    </span>
+                  </>
+                ),
+              },
+              { key: "actor", header: "Who", width: "11rem", hideWhenStacked: true, cell: (entry) => entry.actor },
+              { key: "when", header: "When", width: "12rem", hideWhenStacked: true, cell: (entry) => formatDateTime(entry.created_at) },
             ]}
           />
         )}

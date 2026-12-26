@@ -131,6 +131,8 @@ const form = useForm({
 | `button` | `Button` (`variant` primary, secondary, ghost, danger, attention; `size` sm, md, lg; `loading`), `ButtonLink`, `IconButton` (`label` required). One primary per view. In server components: `buttonClass()` from `button-styles` |
 | `input` | `Input` (`leading`, `trailing`), `PasswordInput`, `Textarea`, `Select` (`options`), `SearchInput` (waits until typing stops) |
 | `choice` | `Checkbox`, `Switch` (saves at once), `RadioCards` (choices that need explaining), `SegmentedControl` (2 to 4 short choices) |
+| `text-list` | `TextList`: a short list of texts, each in its own field |
+| `code-block` | `CodeBlock`: code to read or copy |
 | `color-field` | `ColorField`: ready colours, picker and code |
 | `badge` | `StatusPill kind="conversation\|source\|ticket\|priority\|lead"`, `statusOptions(kind)` for filters, `Badge`, `CountBadge` (waiting or unread only) |
 | `card` | `Card`; `Panel` (`title`, `actions`, `footer`, `flush` for tables) |
@@ -149,9 +151,11 @@ Shared product parts, ready for the dashboard pages:
 | Part | For |
 |---|---|
 | `chat/test-chat` `TestChat` | Private test conversation with streaming, sources, stop and retry |
-| `chat/bot-preview` `BotPreview` | Live preview in chatbot settings |
+| `chat/bot-preview` `BotPreview` | The real chat window from unsaved settings |
 | `chat/answer` `Answer`, `chat/chat-frame` `Bubble` | Messages in the inbox |
 | `knowledge/file-drop`, `answer-form`, `source-item` | Knowledge page |
+| `app/problem` `Problem` | A failed change in place; links to the plans when the plan is the reason |
+| `app/no-access` `NoAccess` | A page the person's role does not include |
 | `install/snippet-box`, `install-check`, `install-guide` | Install page |
 
 ## Before a screen is done

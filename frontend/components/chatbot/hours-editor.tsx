@@ -32,13 +32,13 @@ export function HoursEditor({ days, onChange, errors }: HoursEditorProps) {
                   className="w-32"
                 />
                 {day ? (
-                  <div className="flex min-w-0 flex-1 items-center gap-2 text-sm">
+                  <div className="flex min-w-0 items-center gap-1.5 text-sm max-sm:w-full max-sm:pb-1 sm:flex-1">
                     <Select
                       aria-label={`${name}: opens at`}
                       options={timeOptions("open", day.open)}
                       value={day.open}
                       onChange={(event) => onChange({ ...days, [id]: { ...day, open: event.target.value } })}
-                      className="max-w-36 min-w-0 flex-1"
+                      className="min-w-0 flex-1 max-sm:[&_select]:pr-7 max-sm:[&_select]:pl-2.5 sm:max-w-36"
                     />
                     <span className="text-muted">to</span>
                     <Select
@@ -48,7 +48,7 @@ export function HoursEditor({ days, onChange, errors }: HoursEditorProps) {
                       options={timeOptions("close", day.close)}
                       value={day.close}
                       onChange={(event) => onChange({ ...days, [id]: { ...day, close: event.target.value } })}
-                      className="max-w-36 min-w-0 flex-1"
+                      className="min-w-0 flex-1 max-sm:[&_select]:pr-7 max-sm:[&_select]:pl-2.5 sm:max-w-36"
                     />
                   </div>
                 ) : (

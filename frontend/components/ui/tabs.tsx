@@ -1,7 +1,7 @@
 "use client";
 
 import { Tabs as Radix } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 interface TabsProps {
@@ -15,9 +15,20 @@ interface TabsProps {
 
 /** Sections of one page. Put a TabPanel for each value inside. */
 export function Tabs({ label, tabs, value, onChange, children, className }: TabsProps) {
+  const list = useRef<HTMLDivElement>(null);
+  // On a narrow screen the open tab may be outside the visible part of the row.
+  useEffect(() => {
+    const row = list.current;
+    const tab = row?.querySelector<HTMLElement>("[data-state='active']");
+    if (!row || !tab) return;
+    const start = tab.offsetLeft - row.offsetLeft;
+    if (start < row.scrollLeft) row.scrollLeft = start;
+    else if (start + tab.offsetWidth > row.scrollLeft + row.clientWidth) row.scrollLeft = start + tab.offsetWidth - row.clientWidth;
+  }, [value]);
+
   return (
     <Radix.Root value={value} onValueChange={onChange} className={className}>
-      <Radix.List aria-label={label} className="flex gap-5 overflow-x-auto border-b border-line">
+      <Radix.List ref={list} aria-label={label} className="flex gap-5 overflow-x-auto border-b border-line">
         {tabs.map((tab) => (
           <Radix.Trigger
             key={tab.value}

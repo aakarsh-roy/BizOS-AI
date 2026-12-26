@@ -96,9 +96,10 @@ export function LookSection({ draft, set, onLogo }: SectionProps & { onLogo: (ur
             options={[
               { value: "light", label: "Light" },
               { value: "dark", label: "Dark" },
-              { value: "auto", label: "Like the visitor's device" },
+              { value: "auto", label: "Automatic" },
             ]}
           />
+          <p className="-mt-3 w-full text-sm text-muted">Automatic follows the light or dark setting of the visitor&apos;s device.</p>
         </div>
       </div>
     </Panel>
@@ -373,7 +374,7 @@ export function ConsentSection({ draft, set, errors }: SectionProps) {
 }
 
 export function BrandLineSection({ draft, set, text, canHide }: SectionProps & { text: string; canHide: boolean }) {
-  let hint: ReactNode = "A small line under the chat.";
+  let hint: ReactNode = "Shown in small text below the message box.";
   if (!canHide) {
     hint = (
       <>
@@ -385,7 +386,7 @@ export function BrandLineSection({ draft, set, text, canHide }: SectionProps & {
     );
   }
   return (
-    <Panel title="Name of the software">
+    <Panel title="Line under the chat">
       <Switch
         label={`Show “${text}”`}
         hint={hint}

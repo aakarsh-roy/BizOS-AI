@@ -196,8 +196,8 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
       <div className="mb-6 grid gap-3 empty:hidden">
         {data.engine.mode === "basic" && (
           <Notice title="Basic answers are on">
-            Answers are short passages from your own knowledge. They read more naturally, and follow your tone and instructions, once an
-            AI key is connected. The person who installed this app can do that.
+            Answers are short passages from your own knowledge. Once the person who installed this app connects an AI key, answers read
+            naturally and follow your tone and instructions.
           </Notice>
         )}
         {!editable && <Notice>You can look at these settings. An admin or the owner can change them.</Notice>}
@@ -213,8 +213,8 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
             tabs={[
               { value: "look", label: "Look and voice" },
               { value: "answers", label: "Answers" },
-              { value: "contact", label: "Contact and hours" },
-              { value: "website", label: "Website and privacy" },
+              { value: "contact", label: "Contact" },
+              { value: "website", label: "Website" },
             ]}
           >
             <fieldset disabled={!editable} className="min-w-0">
@@ -262,7 +262,7 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
             </div>
           )}
         </div>
-        {wide && <aside className="sticky top-20">{preview}</aside>}
+        {wide && <aside aria-label="Preview and test" className="sticky top-20">{preview}</aside>}
       </div>
 
       {!wide && (
@@ -294,7 +294,7 @@ function PreviewPanel({ draft, saved, dirty, poweredBy }: PreviewPanelProps) {
   const [view, setView] = useState<"preview" | "test">("preview");
   const [away, setAway] = useState(false);
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
       <SegmentedControl
         legend="Preview or test"
         value={view}
