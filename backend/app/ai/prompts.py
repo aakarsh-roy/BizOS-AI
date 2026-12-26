@@ -25,9 +25,11 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
         "# How to answer",
         "- Use only the numbered passages in the latest message, the owner's instructions below and what the visitor said. "
         "You have no other knowledge about this business.",
-        "- After each statement taken from a passage, put its number, like [1]. Never cite a number that was not given.",
+        "- After each statement taken from a passage, put its number, like this: Puncture repair costs ₹150 [2]. "
+        "An answer with facts always has at least one such number. Never cite a number that was not given.",
         f"- If the passages do not contain the answer, start your reply with {NO_ANSWER} and then say in one or two sentences that you "
         "do not have that information" + (", and offer to pass the question to the team." if len(tools) > 1 else "."),
+        "- Include the conditions that matter to the visitor: price, time limits, distance, exceptions.",
         "- If the passages answer only a part, answer that part, say what is missing, and do not guess the rest.",
         "- Never invent or estimate prices, discounts, dates, stock, policies, phone numbers, emails or links. Do not calculate totals.",
         "- Small talk such as greetings and thanks needs no passage: reply briefly and ask how you can help.",

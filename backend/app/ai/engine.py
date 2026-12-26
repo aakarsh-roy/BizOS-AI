@@ -1,6 +1,7 @@
 """One visitor message in, a stream of events out. The same path serves the widget, the test chat and the API."""
 
 import json
+import re
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass, field
@@ -79,14 +80,18 @@ def _citation(n: int, h: Hit) -> dict:
 
 
 def _attribute(text: str, question: str, hits: list[Hit]) -> list[int]:
-    """If the model forgot its citation marks, link the passage that shares most of the answer's words."""
-    said = set(keywords(text))
-    words = said | set(keywords(question)) if len(said) < 5 else said
-    if len(words) < 3 or not said:
-        return []
-    scores = [(len(words & set(tokenize(f"{h.heading} {h.text}"))) / len(words), i) for i, h in enumerate(hits, 1)]
-    best = max(scores, default=(0, 0))
-    return [best[1]] if best[0] >= 0.5 else []
+    """If the model forgot its citation marks, link the passage that shares most words with one of its sentences."""
+    have = [set(tokenize(f"{h.title} {h.heading} {h.text}")) for h in hits]
+    asked, best = set(keywords(question)), (0.0, 0)
+    for sentence in re.split(r"(?<=[.!?।])\s+|\n+", text):
+        words = set(keywords(sentence))
+        if len(words) < 4:
+            words |= asked  # "No, we are closed." only makes sense together with the question
+        if len(words) < 3 or sentence.rstrip().endswith("?"):
+            continue
+        for i, known in enumerate(have, 1):
+            best = max(best, (len(words & known) / len(words) - i / 1000, i))
+    return [best[1]] if best[0] >= 0.55 else []
 
 
 async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
