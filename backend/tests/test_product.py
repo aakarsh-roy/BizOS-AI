@@ -499,3 +499,19 @@ async def test_workspace_with_a_running_subscription_cannot_be_deleted(alice):
     assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 409
     await db.update_workspace({"$set": {"billing.cancel_at_period_end": True}})
     assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 200
+
+
+async def test_stopped_answer_is_generated_again_on_retry(alice):
+    v = await visit(alice)
+    first = await v.say("hello", client_id="retry-client-1")
+    db = TenantDB(alice.workspace_id)
+    await db.messages.update_one({"role": "bot"}, {"$set": {"text": "Hel", "stopped": True}})
+    again = await v.say("hello", client_id="retry-client-1")
+    assert answer(again) == answer(first)
+
+
+async def test_renamed_source_is_cited_with_its_new_name(alice):
+    s = await alice.teach("Do you repair kettles?", "We repair kettles on Fridays.")
+    await alice.patch(f"/api/knowledge/sources/{s['id']}", json={"title": "Kettle rules"})
+    out = await (await visit(alice)).say("Do you repair kettles?")
+    assert next(e for e in out if e["type"] == "sources")["items"][0]["title"] == "Kettle rules"

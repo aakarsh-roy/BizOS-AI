@@ -115,7 +115,7 @@ Snippet: `<script src="https://APP/widget.js" data-bot="PUBLIC_ID" async></scrip
 
 - POST /widget/session `{bot_id, resume_token?, page_url?}` → `{token, expires_in, resume_token, config, conversation: {id, status, messages: Message[]}|null}`.
   config = `{name, welcome_message, appearance, suggested_questions, greeting, consent, actions, booking_url, whatsapp_number, powered_by: {text,url}|null, away: {active, message}, handoff: boolean}`.
-  403 `origin_not_allowed`, 404 `bot_not_found`.
+  403 `origin_not_allowed`, 404 `not_found`.
 - All other calls: `Authorization: Bearer <token>`. On 401, request a new session with `resume_token` and retry once.
 - POST /widget/chat `{message (max 2000), conversation_id?, client_id}` → stream. Repeating a `client_id` does not duplicate the visitor message (used by retry); if the answer was already finished it is replayed, not generated again.
 - GET /widget/messages?conversation_id&after → `{messages, status}` (messages can repeat: ignore IDs you already have; poll every 2.5 s while status is waiting/human and the panel is open)

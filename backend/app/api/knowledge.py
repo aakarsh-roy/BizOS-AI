@@ -134,7 +134,14 @@ async def edit_source(source_id: str, body: EditSource, ctx: Ctx = Depends(membe
         if body.resync != "off":
             await usage.check_room(ctx.db, "resync")
         changes |= {"resync": body.resync, "next_sync_at": now() + EVERY[body.resync] if body.resync in EVERY else None}
-    return {"source": source_view(await ctx.db.sources.update_by_id(source_id, {"$set": changes}) if changes else src)}
+    if not changes:
+        return {"source": source_view(src)}
+    doc = await ctx.db.sources.update_by_id(source_id, {"$set": changes})
+    if body.title and src["type"] != "website":
+        await ctx.db.chunks.update_many({"document_id": source_id}, {"$set": {"source": body.title}})  # citations show the new name
+        await ctx.db.knowledge_changed()
+    await record(ctx.db, ctx.user, "knowledge.updated", f"Changed {doc['title']}")
+    return {"source": source_view(doc)}
 
 
 @router.post("/sources/{source_id}/resync")

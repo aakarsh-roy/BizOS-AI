@@ -77,6 +77,7 @@ async def edit_webhook(webhook_id: str, body: EditWebhook, ctx: Ctx = Depends(me
     if "url" in changes:
         await _check_hook(changes["url"])
     doc = await ctx.db.webhooks.update_by_id(webhook_id, {"$set": changes | {"updated_at": now()}}, "This connection")
+    await record(ctx.db, ctx.user, "webhook.updated", f"Changed the connection {doc['url']}")
     return {"webhook": hook_view(doc)}
 
 

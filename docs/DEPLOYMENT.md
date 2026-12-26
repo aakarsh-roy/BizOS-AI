@@ -38,6 +38,8 @@ Every setting is explained in `.env.example`. Open ports 80 and 443 in the firew
 docker compose --profile https up -d --build
 ```
 
+Create your own operator account (the address in `SUPERADMIN_EMAILS`) at `/register` right away and confirm it, before telling anyone the address.
+
 The HTTPS certificate is requested on the first visit. Check that all is well:
 
 ```bash
@@ -144,5 +146,7 @@ Leave `BILLING_PROVIDER=disabled` for a single client. To sell subscriptions, cr
 
 - Stripe: `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 - Razorpay: `subscription.activated`, `charged`, `resumed`, `pending`, `halted`, `cancelled`, `completed`
+
+A failed renewal keeps the paid plan while the provider retries. If the provider gives up without cancelling the subscription, the plan stays: set Stripe's "cancel after failed payments" rule, and check the operator panel now and then.
 
 Plans and limits are in `backend/app/services/plans.py`, public prices in `frontend/lib/pricing.ts`. A test fails if they differ. Both adapters are tested with recorded message formats, not yet against live accounts: run one full test-mode purchase first.

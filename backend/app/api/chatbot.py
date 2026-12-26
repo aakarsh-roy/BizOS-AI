@@ -184,6 +184,7 @@ async def upload_logo(file: UploadFile, ctx: Ctx = Depends(member("admin"))):
     file_id = await ctx.db.save_file(await asyncio.to_thread(_safe_logo, data), "logo.png", "image/png", "logo")
     await ctx.db.chatbots.update_one({}, {"$set": {"appearance": bot["appearance"] | {"logo_id": file_id}, "updated_at": now()}})
     await ctx.db.delete_file(old)
+    await record(ctx.db, ctx.user, "chatbot.updated", "Changed the logo")
     return {"logo_url": logo_url(await get_bot(ctx.db))}
 
 
@@ -192,6 +193,7 @@ async def remove_logo(ctx: Ctx = Depends(member("admin"))):
     bot = await get_bot(ctx.db)
     await ctx.db.delete_file(bot["appearance"].get("logo_id"))
     await ctx.db.chatbots.update_one({}, {"$set": {"appearance": bot["appearance"] | {"logo_id": None}, "updated_at": now()}})
+    await record(ctx.db, ctx.user, "chatbot.updated", "Removed the logo")
     return {"ok": True}
 
 

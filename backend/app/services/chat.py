@@ -134,7 +134,7 @@ async def reply_stream(db: TenantDB, bot: dict, conv: dict, message: str, *, cli
     except DuplicateKeyError:
         # A retry of a message we already have. If the answer was finished meanwhile, send that.
         visitor_msg = await db.messages.find_one({"conversation_id": conv_id, "client_id": client_id}) or {}
-        done = await db.messages.find_one({"conversation_id": conv_id, "role": "bot", "reply_to": str(visitor_msg["_id"])})
+        done = await db.messages.find_one({"conversation_id": conv_id, "role": "bot", "reply_to": str(visitor_msg["_id"]), "stopped": {"$ne": True}})
         if done:
             yield sse({"type": "start", "conversation_id": conv_id, "visitor_message_id": str(visitor_msg["_id"])})
             yield sse({"type": "delta", "text": done["text"]})

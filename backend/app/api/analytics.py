@@ -19,7 +19,7 @@ async def _range(ctx: Ctx, start: date | None, end: date | None) -> tuple[date, 
     tz = (await ctx.db.workspace()).get("timezone") or "UTC"
     end = end or datetime.now(ZoneInfo(tz)).date()
     start = start or end - timedelta(days=29)
-    if start > end or (end - start).days >= MAX_DAYS:
+    if start.year < 2020 or end.year > 2100 or start > end or (end - start).days >= MAX_DAYS:
         raise ApiError("Choose a start date before the end date, at most one year apart.", code="invalid_input", status=422, fields={"from": "Check the dates."})
     return start, end, tz
 

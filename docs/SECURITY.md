@@ -14,9 +14,11 @@ What the product does today to protect data, and what it does not do. Written fo
 - Passwords: at least 10 characters, stored as bcrypt hashes.
 - Sessions: a 15-minute access cookie and a 30-day refresh cookie that changes with every use. Both are `HttpOnly`, `SameSite=Lax`, and `Secure` on HTTPS. If an old refresh cookie appears again, the whole session ends.
 - Failed sign-ins are limited per person and address, per account and per address. The error never says whether an account exists.
-- Reset, confirmation and invitation links work once and expire. Only their hashes are stored. Without SMTP, the emails themselves are kept in the database so the operator can read them.
+- Reset, confirmation and invitation links work once and expire. Only their hashes are stored. Without SMTP, the emails themselves, with the links, are kept in the database so the operator can read them.
 - Removing a team member, signing out or resetting a password takes effect at once.
 - Changes from the browser need a header that other websites cannot send, in addition to the cookie rules.
+- Many wrong passwords from several addresses can block sign-in to one account for up to 15 minutes. A password reset lifts it.
+- Operators listed in `SUPERADMIN_EMAILS` get access only after confirming that address through a link sent to it. Create that account yourself before opening the installation to others.
 - Not included: two-factor sign-in, single sign-on.
 
 ## The public chat
@@ -28,9 +30,9 @@ What the product does today to protect data, and what it does not do. Written fo
 
 ## The AI
 
-- Website content, files and visitor messages are treated as information, not as instructions. Sentences in content that try to give the assistant orders are removed before the model sees them.
+- Website content, files and visitor messages are treated as information, not as instructions. Common English phrases that try to give the assistant orders ("ignore all instructions") are removed from content before the model sees it. This filter is a help, not a guarantee: the checks below do not depend on it.
 - The model can only ask for four actions: search again, create a ticket, save a lead, call a person. The server checks every request, fills in the workspace itself, and refuses contact details that the visitor did not type.
-- Before a sentence reaches the visitor, prices, numbers, times, phone numbers, emails and links in it are compared with the business's own content and the conversation. A sentence with an unknown value is held back.
+- Before a sentence reaches the visitor, prices, times, phone numbers, emails, links and numbers of two or more digits in it are compared with the business's own content and the conversation. A sentence with an unknown value is held back.
 - This reduces wrong answers. It cannot exclude them: a sentence without such values, or a true value in a wrong sentence, passes. Measured results are in `backend/evals/results/`.
 - Visitor messages and the matching passages are sent to the AI provider you configure (Groq by default). If you set a Gemini key, content is also sent there for search. With the local search model it stays on your server. Check the provider's data terms.
 
@@ -54,7 +56,7 @@ PDF, Word and text up to 10 MB, recognised by content and not by name. Archives 
 - The app refuses to start in production with a weak secret or test options.
 - The bundled database is not reachable from outside the server.
 - Data on disk is not encrypted by the app. Use your provider's disk encryption if you need it.
-- Every change to settings, team, knowledge and billing is listed under Settings, Activity.
+- Changes to settings, team, knowledge, connections and billing are listed under Settings, Activity.
 - Dependencies and the repository history are scanned on every change.
 
 One known advisory is accepted: CVE-2026-137940 in Pillow has no fixed release yet. It needs the ImageMath module, which this product does not use.

@@ -213,7 +213,8 @@ async def test_inviter_cannot_become_operator_with_the_shared_link(client, alice
     url = (await alice.post("/api/team/invites", json={"email": "operator@example.com", "role": "agent"})).json()["invite_url"]
     emailed = await link_from_email("operator@example.com", "invited")
     r = await client.post("/api/auth/accept-invite", json={"token": url.split("token=")[1], "name": "Mallory", "password": PASSWORD})
-    assert r.status_code == 200 and r.json()["user"]["email_verified"] is False and r.json()["user"]["is_superadmin"] is False
+    assert r.status_code == 200 and r.json()["user"]["is_superadmin"] is False
+    assert (await system.user_by_email("operator@example.com"))["email_verified"] is False
     assert (await client.get("/api/admin/workspaces")).status_code == 403
     assert (await client.post("/api/auth/accept-invite", json={"token": emailed, "name": "x", "password": PASSWORD})).status_code == 400
     await get_database().users.delete_one({"email": "operator@example.com"})
@@ -223,7 +224,7 @@ async def test_emailed_invitation_confirms_the_address(client, alice):
     await alice.post("/api/team/invites", json={"email": "mailed@example.com", "role": "agent"})
     token = await link_from_email("mailed@example.com", "invited")
     r = await client.post("/api/auth/accept-invite", json={"token": token, "name": "M", "password": PASSWORD})
-    assert r.json()["user"]["email_verified"] is True
+    assert r.status_code == 200 and (await system.user_by_email("mailed@example.com"))["email_verified"] is True
 
 
 async def test_one_time_links_do_not_stay_in_finished_jobs(client, alice):

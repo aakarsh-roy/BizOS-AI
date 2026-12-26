@@ -36,7 +36,7 @@ async def send_email(payload: dict) -> None:
     status = "stored"
     if s.smtp_enabled:
         msg = EmailMessage()
-        msg["From"], msg["To"], msg["Subject"] = s.EMAIL_FROM, payload["to"], payload["subject"].replace("\n", " ")
+        msg["From"], msg["To"], msg["Subject"] = s.EMAIL_FROM, payload["to"], " ".join(payload["subject"].split())
         msg.set_content(text)
         msg.add_alternative(page, subtype="html")
         await aiosmtplib.send(msg, hostname=s.SMTP_HOST, port=s.SMTP_PORT, username=s.SMTP_USERNAME or None, password=s.SMTP_PASSWORD or None,
