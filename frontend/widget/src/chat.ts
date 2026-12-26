@@ -328,6 +328,8 @@ export class Chat {
   /** Add unknown messages, keeping the server's order around the ones already shown. */
   private _merge(list: ServerMessage[], after?: string) {
     let at = after ? this.messages.findIndex((m) => m.id === after) + 1 : 0;
+    // Notes shown locally (no id) were there before anything that arrives now.
+    while (this.messages[at]?.role === "system" && !this.messages[at].id) at++;
     let changed = false;
     for (const s of list) {
       const known = this.messages.findIndex((m) => m.id === s.id);

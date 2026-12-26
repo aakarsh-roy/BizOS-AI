@@ -3,7 +3,7 @@ import type { Transport } from "./api";
 import { Chat, type Message } from "./chat";
 import { palette } from "./color";
 import { webUrl } from "./config";
-import { button, external, h, icon } from "./dom";
+import { attr, button, div, external, h, hidden, icon } from "./dom";
 import { contactForm } from "./form";
 import { fill, type Strings } from "./i18n";
 import { renderMarkdown } from "./markdown";
@@ -12,7 +12,6 @@ import { fingerprint, type SafeStore } from "./storage";
 import type { Citation, FormReason, SessionResponse, WidgetConfig } from "./types";
 
 const MAX_MESSAGE = 2000;
-const COUNTER_FROM = 1800;
 const RENDER_EVERY = 60;
 const FOCUSABLE = "button:not(:disabled), a[href], input, textarea, [tabindex='0']";
 
@@ -40,7 +39,7 @@ export class Widget {
   private _id = `bz${++instances}`;
   private _root: HTMLElement;
   private _shadow: ShadowRoot;
-  private _dock = h("div", { class: "dock" });
+  private _dock = div("dock");
   private _launcher: HTMLButtonElement;
   private _badge = h("span", { class: "badge", hidden: true, "aria-hidden": "true" });
   private _live = h("div", { class: "sr", "aria-live": "polite", "aria-atomic": "true" });
@@ -55,15 +54,14 @@ export class Widget {
   private _offline: HTMLElement;
   private _log!: HTMLElement;
   private _latest!: HTMLElement;
-  private _welcome = h("div", { class: "msg bot" });
+  private _welcome = div("msg bot");
   private _suggest = h("div", { class: "suggest", role: "group" });
   private _form: HTMLFormElement | null = null;
-  private _quick = h("div", { class: "quick" });
-  private _consent = h("div", { class: "consent" });
+  private _quick = div("quick");
+  private _consent = div("consent");
   private _compose!: HTMLFormElement;
   private _input!: HTMLTextAreaElement;
   private _go!: HTMLButtonElement;
-  private _counter = h("p", { class: "left-over", hidden: true });
   private _poweredBy = h("p", { class: "by" });
   private _menuButton!: HTMLButtonElement;
   private _menu: HTMLElement | null = null;
@@ -167,9 +165,9 @@ export class Widget {
 
     this._heading.textContent = config.name;
     this._renderLogo();
-    this._welcome.replaceChildren(h("div", { class: "bubble" }, renderMarkdown(config.welcome_message, this._markdownLabels())));
+    this._welcome.replaceChildren(div("bubble", renderMarkdown(config.welcome_message, this._markdownLabels())));
     this._welcome.hidden = !config.welcome_message;
-    this._suggest.setAttribute("aria-label", t.suggestions);
+    attr(this._suggest, "aria-label", t.suggestions);
     this._suggest.replaceChildren(
       ...config.suggested_questions.map((q) => button({ onclick: () => this._submit(q) }, q)),
     );
@@ -179,7 +177,7 @@ export class Widget {
     this._poweredBy.replaceChildren(
       by && (site ? external({ href: site }, "", by.text) : by.text) || "",
     );
-    this._panel?.setAttribute("aria-label", fill(t.dialog, { name: config.name }));
+    if (this._panel) attr(this._panel, "aria-label", fill(t.dialog, { name: config.name }));
     this._renderConsent();
     this._renderList();
     this._renderState();
@@ -248,12 +246,8 @@ export class Widget {
   private _applyTheme() {
     const { color, theme } = this._config.appearance;
     const dark = theme === "dark" || (theme === "auto" && this._dark.matches);
-    const p = palette(color, dark);
     this._root.classList.toggle("dark", dark);
-    const vars = {
-      "--accent": p.accent, "--on-accent": p.onAccent, "--accent-hover": p.accentHover, "--accent-text": p.accentText, "--edge": p.edge,
-    };
-    for (const [k, v] of Object.entries(vars)) this._root.style.setProperty(k, v);
+    for (const [k, v] of Object.entries(palette(color, dark))) this._root.style.setProperty(`--${k}`, v);
   }
 
   private _applyMode() {
@@ -261,8 +255,7 @@ export class Widget {
     const full = this._small.matches;
     this._root.classList.toggle("full", full);
     if (this._panel) {
-      if (full) this._panel.setAttribute("aria-modal", "true");
-      else this._panel.removeAttribute("aria-modal");
+      attr(this._panel, "aria-modal", full && "true");
     }
     if (full && this.isOpen) this._unlock ??= lockScroll();
     else {
@@ -296,8 +289,8 @@ export class Widget {
   private _renderLauncher() {
     const { _t: t } = this;
     const label = this.isOpen ? t.close : t.open;
-    this._launcher.setAttribute("aria-label", this._unread ? `${label}. ${fill(t.newMessages, { n: this._unread })}` : label);
-    this._launcher.setAttribute("aria-expanded", String(this.isOpen));
+    attr(this._launcher, "aria-label", this._unread ? `${label}. ${fill(t.newMessages, { n: this._unread })}` : label);
+    attr(this._launcher, "aria-expanded", String(this.isOpen));
     this._launcher.replaceChildren(icon(this.isOpen ? "down" : "chat", 26), this._badge);
   }
 
@@ -362,13 +355,13 @@ export class Widget {
       "aria-label": t.latest, hidden: true,
       onclick: () => {
         this._stick = true;
-        this._scrollDown();
+        this._scrollDown(true);
         this._log.focus({ preventScroll: true });
       },
     }, icon("down"));
     this._log.addEventListener("scroll", () => {
       this._stick = this._log.scrollHeight - this._log.scrollTop - this._log.clientHeight < 48;
-      this._latest.hidden = this._stick;
+      this._latest.hidden = this._stick || !!this._form;
     }, { passive: true });
 
     this._input = h("textarea", {
@@ -400,15 +393,15 @@ export class Widget {
       { class: "panel", role: "dialog", tabindex: -1, "aria-label": fill(t.dialog, { name: this._config.name }) },
       h("div", { class: "head" },
         this._logo,
-        h("div", { class: "title" }, this._heading, this._subtitle),
+        div("title", this._heading, this._subtitle),
         h("div", { class: "acts" },
           this._menuButton,
           button({ class: "icon", "aria-label": t.close, onclick: () => this.close() }, icon("close")),
         ),
       ),
       this._offline,
-      h("div", { class: "wrap" }, this._log, this._latest),
-      h("div", { class: "foot" }, this._quick, this._consent, this._compose, this._counter, this._poweredBy),
+      div("wrap", this._log, this._latest),
+      div("foot", this._quick, this._consent, this._compose, this._poweredBy),
     );
     this._panel.addEventListener("pointerdown", (e) => {
       const target = e.target as Node;
@@ -416,7 +409,12 @@ export class Widget {
     });
     this._root.prepend(this._panel);
     if (window.ResizeObserver) {
-      const observer = new ResizeObserver(() => this._stick && this._scrollDown());
+      const observer = new ResizeObserver(() => {
+        const active = this._shadow.activeElement;
+        // The keyboard opened over the form: keep the field in use visible.
+        if (this._form?.contains(active)) active!.scrollIntoView({ block: "nearest" });
+        else if (this._stick) this._scrollDown();
+      });
       observer.observe(this._log);
       this._cleanups.push(() => observer.disconnect());
     }
@@ -431,8 +429,17 @@ export class Widget {
     else this._input.focus({ preventScroll: true });
   }
 
-  private _scrollDown() {
-    if (this._log) this._log.scrollTop = this._log.scrollHeight;
+  /** Go to the end, but keep the start of a long answer or of the form in view. */
+  private _scrollDown(end = false) {
+    if (!this._log) return;
+    const list = this.chat.messages;
+    let anchor: HTMLElement | null | undefined = this._form;
+    if (!anchor && list[list.length - 1]?.role === "bot") {
+      const question = [...list].reverse().find((m) => m.role === "visitor");
+      anchor = question && this._nodes.get(question.key)?.el;
+    }
+    const { scrollHeight } = this._log;
+    this._log.scrollTop = end || !anchor ? scrollHeight : Math.min(scrollHeight, anchor.offsetTop - 12);
   }
 
   private _watching() {
@@ -513,8 +520,8 @@ export class Widget {
     if (m.role === "system") return [m.text];
     if (m.role === "visitor") {
       return [
-        h("span", { class: "sr" }, `${t.you}: `),
-        h("div", { class: "bubble" }, m.text),
+        hidden(`${t.you}: `),
+        div("bubble", m.text),
         ...(m.error
           ? [h("div", { class: "error", role: "alert" }, m.error, m.canRetry && button({
               onclick: () => {
@@ -527,13 +534,13 @@ export class Widget {
     }
 
     const parts: Node[] = [];
-    if (m.role === "agent") parts.push(h("div", { class: "who" }, m.author || t.team));
-    else parts.push(h("span", { class: "sr" }, `${this._config.name}: `));
+    if (m.role === "agent") parts.push(div("who", m.author || t.team));
+    else parts.push(hidden(`${this._config.name}: `));
     const live = m.state === "pending" || m.state === "streaming";
     let sources: { el: HTMLElement; reveal(n: number): void } | null = null;
     if (m.sources.length && !live) sources = this._sourceList(m.sources);
     if (m.text) {
-      parts.push(h("div", { class: "bubble" }, renderMarkdown(m.text, {
+      parts.push(div("bubble", renderMarkdown(m.text, {
         streaming: live,
         ...this._markdownLabels(),
         citation: m.role !== "bot" ? undefined : (n) => {
@@ -550,13 +557,13 @@ export class Widget {
     }
     if (m.state === "pending" || (m.state === "streaming" && !m.text)) {
       const dots = h("span", { class: "dots", "aria-hidden": "true" }, h("i"), h("i"), h("i"));
-      parts.push(h("div", { class: "working" }, dots, m.statusText || h("span", { class: "sr" }, t.thinking)));
+      parts.push(div("working", dots, m.statusText || hidden(t.thinking)));
     }
     for (const a of m.actions) {
       const text = { ticket_created: t.ticketCreated, lead_saved: t.leadSaved, handoff_requested: t.handoffRequested }[a.type];
-      if (text) parts.push(h("div", { class: "done" }, icon("check", 16), a.reference ? `${text}: ${a.reference}` : text));
+      if (text) parts.push(div("done", icon("check", 16), a.reference ? `${text}: ${a.reference}` : text));
     }
-    if (m.state === "stopped") parts.push(h("div", { class: "done" }, t.stopped));
+    if (m.state === "stopped") parts.push(div("done", t.stopped));
     if (sources) parts.push(sources.el);
     if (m.role === "bot" && m.id && m.text && !live) parts.push(this._rating(m));
     return parts;
@@ -572,16 +579,16 @@ export class Widget {
           await rated;
         },
       }, icon("up", 17));
-      b.setAttribute("aria-pressed", String(m.feedback === value));
+      attr(b, "aria-pressed", String(m.feedback === value));
       return b;
     };
-    return h("div", { class: "rate" }, vote("up", this._t.helpful), vote("down", this._t.notHelpful));
+    return div("rate", vote("up", this._t.helpful), vote("down", this._t.notHelpful));
   }
 
   private _sourceList(items: Citation[]) {
     const { _t: t } = this;
     const rows = new Map<number, { row: HTMLElement; title: HTMLElement; set(open: boolean): void }>();
-    const el = h("div", { class: "sources" }, h("h3", {}, t.sources));
+    const el = div("sources", h("h3", {}, t.sources));
     for (const s of items) {
       const url = webUrl(s.url);
       const body = h("div", { class: "excerpt", hidden: true },
@@ -590,11 +597,11 @@ export class Widget {
       );
       const set = (open: boolean) => {
         body.hidden = !open;
-        title.setAttribute("aria-expanded", String(open));
+        attr(title, "aria-expanded", String(open));
       };
       const title = button({ "aria-expanded": "false", onclick: () => set(body.hidden) },
         h("span", { class: "n" }, String(s.n)), h("span", { class: "t" }, s.title), icon("down", 16));
-      const row = h("div", { class: "src" }, title, body);
+      const row = div("src", title, body);
       rows.set(s.n, { row, title, set });
       el.append(row);
     }
@@ -629,7 +636,8 @@ export class Widget {
     if (!this._panel) return;
 
     this._go.replaceChildren(icon(busy ? "stop" : "send"));
-    this._go.setAttribute("aria-label", busy ? t.stop : t.send);
+    this._go.classList.toggle("busy", busy);
+    attr(this._go, "aria-label", busy ? t.stop : t.send);
     this._onInput();
     this._renderQuick(person);
   }
@@ -668,16 +676,12 @@ export class Widget {
   // ---- Writing ----
 
   private _onInput() {
-    const { _input: input, _counter: counter, _go: go } = this;
+    const { _input: input, _go: go } = this;
     input.style.height = "";
     if (input.scrollHeight > input.clientHeight) input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
-    const left = MAX_MESSAGE - input.value.length;
-    counter.hidden = left > MAX_MESSAGE - COUNTER_FROM;
-    counter.textContent = fill(this._t.tooLong, { n: left });
     const empty = !input.value.trim() && !this.chat.busy;
     // Not the disabled attribute: that would drop keyboard focus from the button.
-    if (empty) go.setAttribute("aria-disabled", "true");
-    else go.removeAttribute("aria-disabled");
+    attr(go, "aria-disabled", empty && "true");
   }
 
   private _submitInput() {
@@ -771,9 +775,7 @@ export class Widget {
       });
     }
     this._renderList();
-    // Bring the title of the form into view rather than its end.
-    this._stick = false;
-    this._log.scrollTop = this._form.offsetTop - 12;
+    this._scrollDown();
     this._announce(t.leaveMessage);
   }
 
@@ -808,7 +810,7 @@ export class Widget {
       if (next && !this._menu?.contains(next) && next !== this._menuButton) this._closeMenu();
     });
     this._panel!.append(this._menu);
-    this._menuButton.setAttribute("aria-expanded", "true");
+    attr(this._menuButton, "aria-expanded", "true");
     this._menu.querySelector("button")!.focus();
   }
 
@@ -816,7 +818,7 @@ export class Widget {
     if (!this._menu) return;
     this._menu.remove();
     this._menu = null;
-    this._menuButton.setAttribute("aria-expanded", "false");
+    attr(this._menuButton, "aria-expanded", "false");
     if (focus) this._menuButton.focus();
   }
 
@@ -864,7 +866,7 @@ export class Widget {
         h("h3", { id: `${id}-dt` }, t.deleteTitle),
         h("p", { id: `${id}-dd` }, t.deleteText),
         problem,
-        h("div", { class: "row" }, no, yes),
+        div("row", no, yes),
       ),
     );
     this._panel!.append(this._veil);

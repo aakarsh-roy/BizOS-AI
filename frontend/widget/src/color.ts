@@ -51,11 +51,14 @@ export function readable(color: string, background: string, ratio = 4.5): string
   return target;
 }
 
+/** Each entry becomes a CSS variable of the same name. */
 export interface Palette {
   accent: string;
-  onAccent: string;
-  accentHover: string;
-  accentText: string;
+  /** Text on the accent colour. */
+  on: string;
+  hover: string;
+  /** The accent as readable text on the panel. */
+  ink: string;
   edge: string;
 }
 
@@ -66,13 +69,13 @@ export const SUBTLE = { light: "#f3f4f6", dark: "#23262b" };
 export function palette(color: string, dark: boolean): Palette {
   const accent = normalizeHex(color);
   const mode = dark ? "dark" : "light";
-  const onAccent = textOn(accent);
+  const on = textOn(accent);
   return {
     accent,
-    onAccent,
+    on,
     // Move away from the text colour so hover never lowers contrast.
-    accentHover: mix(accent, onAccent === "#ffffff" ? "#000000" : "#ffffff", 0.12),
-    accentText: readable(accent, SUBTLE[mode]),
+    hover: mix(accent, on === "#ffffff" ? "#000000" : "#ffffff", 0.12),
+    ink: readable(accent, SUBTLE[mode]),
     // A brand colour close to the panel colour needs an outline to stay visible.
     edge: contrast(accent, SURFACE[mode]) < 1.6 ? (dark ? "#6d747d" : "#8a9099") : accent,
   };

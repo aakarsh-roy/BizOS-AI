@@ -22,8 +22,8 @@ test("text on any owner colour is readable, in both themes", () => {
     for (const dark of [false, true]) {
       const p = palette(c, dark);
       const mode = dark ? "dark" : "light";
-      assert.ok(contrast(p.onAccent, p.accentHover) >= 4.5, `hover ${c}`);
-      assert.ok(contrast(p.accentText, SURFACE[mode]) >= 4.5 && contrast(p.accentText, SUBTLE[mode]) >= 4.5, `text ${c} ${mode}`);
+      assert.ok(contrast(p.on, p.hover) >= 4.5, `hover ${c}`);
+      assert.ok(contrast(p.ink, SURFACE[mode]) >= 4.5 && contrast(p.ink, SUBTLE[mode]) >= 4.5, `text ${c} ${mode}`);
     }
   }
 });

@@ -17,7 +17,6 @@ export const en = {
   send: "Send message",
   stop: "Stop answering",
   stopped: "Stopped",
-  tooLong: "{n} characters left",
   thinking: "Thinking",
   reconnecting: "Reconnecting",
   failed: "This message did not get an answer. Check your connection and try again.",

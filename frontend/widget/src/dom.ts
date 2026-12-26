@@ -7,7 +7,7 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
   for (const [k, v] of Object.entries(props)) {
     if (v === null || v === undefined || v === false) continue;
     if (k.startsWith("on")) el.addEventListener(k.slice(2), v as EventListener);
-    else el.setAttribute(k, v === true ? "" : String(v));
+    else attr(el, k, v === true ? "" : String(v));
   }
   el.append(...children.filter((c): c is Node | string => !!c));
   return el;
@@ -15,9 +15,20 @@ export function h<K extends keyof HTMLElementTagNameMap>(tag: K, props: Props = 
 
 export const button = (props: Props, ...children: Child[]) => h("button", { type: "button", ...props }, ...children);
 
+export const div = (name: string, ...children: Child[]) => h("div", { class: name }, ...children);
+
+/** Set an attribute; false removes it. */
+export function attr(el: Element, name: string, value: string | number | false) {
+  if (value === false) el.removeAttribute(name);
+  else el.setAttribute(name, String(value));
+}
+
+/** Text for screen readers only. */
+export const hidden = (text: string) => h("span", { class: "sr" }, text);
+
 /** A link that opens in a new tab and says so to screen readers. */
 export const external = (props: Props, note: string | undefined, ...children: Child[]) =>
-  h("a", { target: "_blank", rel: "noopener", ...props }, ...children, note && h("span", { class: "sr" }, ` (${note})`));
+  h("a", { target: "_blank", rel: "noopener", ...props }, ...children, note && hidden(` (${note})`));
 
 const NS = "http://www.w3.org/2000/svg";
 
@@ -46,9 +57,9 @@ export type IconName = keyof typeof PATHS;
 export function icon(name: IconName, size = 20): SVGSVGElement {
   const svg = document.createElementNS(NS, "svg");
   const attrs = { viewBox: "0 0 24 24", width: size, height: size, "aria-hidden": "true" };
-  for (const [k, v] of Object.entries(attrs)) svg.setAttribute(k, String(v));
+  for (const [k, v] of Object.entries(attrs)) attr(svg, k, v);
   const path = document.createElementNS(NS, "path");
-  path.setAttribute("d", PATHS[name]);
+  attr(path, "d", PATHS[name]);
   svg.append(path);
   return svg;
 }

@@ -32,10 +32,9 @@ export async function buildWidget(outdir = path.join(here, "../public")) {
     target: TARGET,
     charset: "utf8",
     legalComments: "none",
-    // Private members are named _likeThis in the source, so they can be shortened safely.
-    mangleProps: /^_[a-z]/,
+    // Shorten private members (_likeThis) and a few longer names that never leave the bundle.
+    mangleProps: /^(_[a-z]\w*|conversationId|hasVisitorMessages|statusText|canRetry|startOver|reattached|showGreeting|transport|scrollable)$/,
     plugins: [styles],
-    banner: { js: "/* eslint-disable */" },
   });
   const size = gzipSync(await readFile(path.join(outdir, "widget.js")), { level: 9 }).length;
   const text = `widget.js: ${(size / 1024).toFixed(1)} KB gzipped (limit ${LIMIT / 1024} KB)`;

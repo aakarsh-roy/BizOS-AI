@@ -167,6 +167,15 @@ test("syncing twice adds nothing twice", async () => {
   x.chat.dispose();
 });
 
+test("a reply lands after the note that announced it", async () => {
+  const x = setup([(on) => [start, delta("Sure"), done].forEach(on)],
+    async () => ({ messages: [server("a1", "agent", "Hello")], status: "human" }));
+  await x.chat.handoff(false);
+  await x.chat.sync();
+  assert.deepEqual(x.texts().slice(1), ["bot:Sure", "system:We asked the team", "agent:Hello"]);
+  x.chat.dispose();
+});
+
 test("handoff without a conversation starts one first", async () => {
   const x = setup([(on) => [start, delta("Sure"), done].forEach(on)]);
   await x.chat.handoff(false);

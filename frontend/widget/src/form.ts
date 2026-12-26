@@ -1,5 +1,5 @@
 import { ApiError } from "./api";
-import { h, icon } from "./dom";
+import { attr, button as plainButton, div, h, icon } from "./dom";
 import type { Strings } from "./i18n";
 import type { ContactDetails } from "./types";
 
@@ -29,10 +29,10 @@ export function contactForm({ t, id, intro, message, submit, close }: FormOption
   const problems = {} as Record<Name, HTMLElement>;
   const rows = names.map((n) => {
     problems[n] = h("p", { class: "problem", id: `${id}-${n}`, hidden: true });
-    fields[n].setAttribute("aria-describedby", `${id}-${n}`);
-    if (n !== "phone") fields[n].setAttribute("aria-required", "true");
+    attr(fields[n], "aria-describedby", `${id}-${n}`);
+    if (n !== "phone") attr(fields[n], "aria-required", "true");
     fields[n].addEventListener("input", () => mark(n));
-    return h("div", { class: "field" }, h("label", {}, h("span", {}, labels[n]), fields[n]), problems[n]);
+    return div("field", h("label", {}, h("span", {}, labels[n]), fields[n]), problems[n]);
   });
   const general = h("p", { class: "problem", role: "alert", hidden: true });
   const button = h("button", { class: "btn primary wide", type: "submit" }, t.submit);
@@ -40,8 +40,7 @@ export function contactForm({ t, id, intro, message, submit, close }: FormOption
   function mark(n: Name, text = "") {
     problems[n].textContent = text;
     problems[n].hidden = !text;
-    if (text) fields[n].setAttribute("aria-invalid", "true");
-    else fields[n].removeAttribute("aria-invalid");
+    attr(fields[n], "aria-invalid", !!text && "true");
   }
   function show(errors: Partial<Record<Name, string>>) {
     names.forEach((n) => mark(n, errors[n]));
@@ -94,7 +93,7 @@ export function contactForm({ t, id, intro, message, submit, close }: FormOption
     ...rows,
     general,
     button,
-    h("button", { class: "icon", type: "button", "aria-label": t.dismiss, onclick: close }, icon("close", 18)),
+    plainButton({ class: "icon", "aria-label": t.dismiss, onclick: close }, icon("close", 18)),
   );
   return form;
 }
