@@ -30,6 +30,8 @@ class Extracted:
 
 MAX_PDF_PAGES = 400
 MAX_CHARS = 2_000_000
+# Titles, headings and column names are repeated with every passage or row, so long ones would multiply the size.
+MAX_LABEL = 150
 _WS = re.compile(r"[ \t\u00a0]+")
 
 
@@ -157,7 +159,7 @@ def _split_plain(text: str, base: str) -> list[Block]:
                  and line[:1].isupper())
         if marked or title:
             flush()
-            name = (marked.group(1) if marked else line).strip()
+            name = (marked.group(1) if marked else line).strip()[:MAX_LABEL]
             heading = f"{base} > {name}" if base else name
         elif line.strip():
             buffer.append(line)
@@ -170,7 +172,7 @@ def _split_plain(text: str, base: str) -> list[Block]:
 def _set_heading(path: dict[int, str], level: int, text: str) -> None:
     for key in [k for k in path if k >= level]:
         del path[key]
-    path[level] = text[:150]
+    path[level] = text[:MAX_LABEL]
 
 
 def _join(path: dict[int, str]) -> str:
@@ -180,7 +182,7 @@ def _join(path: dict[int, str]) -> str:
 def _table_text(rows: list[list[str]]) -> str:
     """Repeat the header with each value, so a row still makes sense on its own."""
     rows = [r for r in rows if any(c for c in r)]
-    if len(rows) > 1 and len(rows[0]) > 1 and all(rows[0]):
+    if len(rows) > 1 and len(rows[0]) > 1 and all(rows[0]) and max(map(len, rows[0])) <= MAX_LABEL:
         head = rows[0]
         return "\n".join("; ".join(f"{h}: {c}" for h, c in zip(head, r, strict=False) if c) for r in rows[1:])
     return "\n".join(" | ".join(dict.fromkeys(c for c in r if c)) for r in rows)
@@ -194,7 +196,7 @@ def extract_html(html: bytes | str, url: str) -> tuple[Extracted, list[str]]:
     """Return the page's content and its links."""
     soup = BeautifulSoup(html, "lxml")
     links = [str(a["href"]) for a in soup.find_all("a", href=True)]
-    title = _clean(soup.title.get_text()) if soup.title else ""
+    title = _clean(soup.title.get_text()).replace("\n", " ")[:MAX_LABEL] if soup.title else ""
     description = soup.find("meta", attrs={"name": "description"})
     for tag in soup(_DROP):
         tag.decompose()

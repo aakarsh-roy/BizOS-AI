@@ -12,12 +12,14 @@ from urllib.robotparser import RobotFileParser
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.safe_http import BlockedAddress, FetchError, fetch
-from app.knowledge.extract import Extracted, extract_html
+from app.knowledge.extract import Extracted, UnreadableFile
+from app.knowledge.isolate import read_page
 
 log = get_logger("knowledge.crawl")
 MAX_SECONDS = 180
 _SKIP = re.compile(r"\.(jpe?g|png|gif|webp|svg|ico|css|js|mjs|json|xml|zip|rar|mp[34]|mov|avi|woff2?|ttf|pdf|docx?|xlsx?|pptx?)$", re.I)
 _SKIP_PATH = re.compile(r"/(cart|checkout|login|log-in|signin|sign-in|register|signup|account|wp-admin|wp-login|feed)(/|$|\.)", re.I)
+_LOC = re.compile(rb"<loc>([^<]{1,2000})</loc>")
 _TRACKING = re.compile(r"^(utm_|fbclid|gclid|ref$|session|sid$)", re.I)
 
 
@@ -38,6 +40,13 @@ def normalize(url: str) -> str:
     query = "&".join(p for p in parts.query.split("&") if p and not _TRACKING.match(p))
     path = parts.path or "/"
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), path, query, ""))
+
+
+def _join(base: str, link: str) -> str:
+    try:
+        return urljoin(base, link)
+    except ValueError:  # for example "http://[broken"
+        return ""
 
 
 async def crawl(start: str, max_pages: int, on_page: Callable[[int, int], Awaitable[None]] | None = None) -> list[PageText]:
@@ -84,24 +93,27 @@ async def crawl(start: str, max_pages: int, on_page: Callable[[int, int], Awaita
     pages: list[PageText] = []
     fingerprints: set[int] = set()
 
-    def take(url: str, body: bytes) -> None:
-        doc, links = extract_html(body, url)
+    def push_all(urls: list[str]) -> None:
+        for url in urls:
+            push(url)
+
+    async def take(url: str, body: bytes) -> None:
+        doc, links = await read_page(body, url)
         text = doc.text
         if len(text) > 40 and hash(text) not in fingerprints:
             fingerprints.add(hash(text))
             pages.append(PageText(url, doc))
-        for link in links:
-            push(urljoin(url, link))
+        await asyncio.to_thread(push_all, [_join(url, link) for link in links])
 
-    await asyncio.to_thread(take, base, first.body)
+    await take(base, first.body)
     for sitemap in dict.fromkeys(sitemaps[:3]):
         if _site(sitemap) != site:
             continue
         try:
             r = await fetch(sitemap, headers=headers, timeout=8)
             if r.status == 200:
-                for loc in re.findall(rb"<loc>\s*(.*?)\s*</loc>", r.body)[:300]:
-                    push(loc.decode("utf-8", "replace").replace("&amp;", "&"))
+                locs = _LOC.findall(r.body)[:300]
+                await asyncio.to_thread(push_all, [loc.decode("utf-8", "replace").strip().replace("&amp;", "&") for loc in locs])
         except (FetchError, BlockedAddress):
             pass
     if on_page:
@@ -116,7 +128,11 @@ async def crawl(start: str, max_pages: int, on_page: Callable[[int, int], Awaita
             continue
         if r.status == 200 and _site(r.url) == site:
             seen.add(normalize(r.url))
-            await asyncio.to_thread(take, r.url, r.body)
+            try:
+                await take(r.url, r.body)
+            except UnreadableFile as exc:
+                log.info("page skipped", extra={"url": url, "reason": str(exc)})
+                continue
             if on_page:
                 await on_page(len(pages), min(max_pages, len(pages) + len(queue)))
         await asyncio.sleep(0.05)

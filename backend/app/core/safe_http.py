@@ -7,6 +7,7 @@ checked address, so a DNS answer that changes later cannot redirect us. Redirect
 import asyncio
 import ipaddress
 import socket
+import zlib
 from dataclasses import dataclass
 from urllib.parse import urljoin, urlsplit, urlunsplit
 
@@ -40,6 +41,8 @@ def is_public(address: str) -> bool:
         if embedded is None and ip in ipaddress.ip_network("64:ff9b::/96"):
             embedded = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
         if embedded is not None and not is_public(str(embedded)):
+            return False
+        if ip.is_site_local:
             return False
     return ip.is_global and not (ip.is_multicast or ip.is_reserved or ip.is_loopback or ip.is_link_local or ip.is_unspecified)
 
@@ -81,6 +84,23 @@ def _pin(url: str, address: str) -> tuple[str, dict, dict]:
             {"sni_hostname": parts.hostname})
 
 
+async def _body(resp: httpx.Response, max_bytes: int) -> bytes:
+    """Unpack in bounded steps: httpx would expand a whole block first, and nested gzip can turn 64 KB into gigabytes."""
+    encoding = resp.headers.get("content-encoding", "identity").strip().lower()
+    if encoding not in ("identity", "gzip", ""):
+        raise FetchError("This website sends its pages in a form we cannot read.")
+    unzip = zlib.decompressobj(31) if encoding == "gzip" else None
+    body = bytearray()
+    try:
+        async for part in resp.aiter_raw():
+            body += unzip.decompress(part, max_bytes + 1 - len(body)) if unzip else part
+            if len(body) > max_bytes:
+                raise FetchError("This page is too large to import.")
+    except zlib.error as exc:
+        raise FetchError("This website sent a damaged page.") from exc
+    return bytes(body)
+
+
 async def fetch(url: str, *, method: str = "GET", headers: dict | None = None, content: bytes | None = None,
                 max_bytes: int = 2_000_000, timeout: float = 15, max_redirects: int = 5,
                 accept: tuple[str, ...] | None = None) -> Fetched:
@@ -92,7 +112,7 @@ async def fetch(url: str, *, method: str = "GET", headers: dict | None = None, c
                 for _ in range(max_redirects + 1):
                     url, address = await check_url(url)
                     target, host_header, ext = _pin(url, address)
-                    async with client.stream(method, target, headers={**(headers or {}), **host_header},
+                    async with client.stream(method, target, headers={**(headers or {}), "Accept-Encoding": "gzip", **host_header},
                                              content=content, extensions=ext) as resp:
                         if resp.is_redirect and resp.headers.get("location"):
                             if max_redirects == 0:
@@ -102,12 +122,7 @@ async def fetch(url: str, *, method: str = "GET", headers: dict | None = None, c
                         kind = resp.headers.get("content-type", "").split(";")[0].strip().lower()
                         if accept and resp.status_code == 200 and kind and kind not in accept:
                             return Fetched(url, 415, resp.headers, b"")
-                        body = bytearray()
-                        async for part in resp.aiter_bytes():
-                            body += part
-                            if len(body) > max_bytes:
-                                raise FetchError("This page is too large to import.")
-                        return Fetched(url, resp.status_code, resp.headers, bytes(body))
+                        return Fetched(url, resp.status_code, resp.headers, await _body(resp, max_bytes))
                 raise FetchError("This page redirects too many times.")
     except TimeoutError:
         raise FetchError("The website took too long to answer.") from None

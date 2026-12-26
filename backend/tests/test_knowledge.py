@@ -8,6 +8,7 @@ from docx import Document
 from app.core import safe_http
 from app.core.config import get_settings
 from app.core.safe_http import BlockedAddress, FetchError, check_url, fetch, is_public
+from app.db import system
 from app.db.client import get_database
 from app.db.tenant import TenantDB, now
 from app.jobs.worker import drain, schedule_due_work
@@ -56,8 +57,8 @@ async def test_name_that_points_inside(strict, monkeypatch):
 class Site:
     """A small local web server."""
 
-    def __init__(self, pages: dict):
-        self.pages, self.seen = pages, []
+    def __init__(self, pages: dict, encoding: dict | None = None):
+        self.pages, self.seen, self.encoding = pages, [], encoding or {}
 
     async def __aenter__(self):
         self.server = await asyncio.start_server(self._serve, "127.0.0.1", 0)
@@ -80,8 +81,9 @@ class Site:
             out = f"HTTP/1.1 302 Found\r\nLocation: {page[1]}\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".encode()
         else:
             body = page if isinstance(page, bytes) else page.encode()
+            packed = f"Content-Encoding: {self.encoding[path]}\r\n" if path in self.encoding else ""
             kind = "text/plain" if path.endswith((".txt", ".xml")) else "text/html; charset=utf-8"
-            out = f"HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\nContent-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode() + body
+            out = f"HTTP/1.1 200 OK\r\nContent-Type: {kind}\r\n{packed}Content-Length: {len(body)}\r\nConnection: close\r\n\r\n".encode() + body
         try:
             writer.write(out)
             await writer.drain()
@@ -312,3 +314,82 @@ def test_passages_keep_table_rows_whole():
     passages = make_passages(doc)
     assert len(passages) > 3 and all(line.startswith("Name: ") for p in passages for line in p.text.split("\n"))
     assert all(p.heading == "List" for p in passages)
+
+
+# ── Hostile content ────────────────────────────────────────────────────────
+def pdf_bomb() -> bytes:
+    """Twelve forms, each drawing the next one ten times: a few KB that need years to read."""
+    objs = [b"<</Type/Catalog/Pages 2 0 R>>", b"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+            b"<</Type/Page/Parent 2 0 R/MediaBox[0 0 9 9]/Contents 4 0 R/Resources<</XObject<</F 5 0 R>>>>>>", b"<</Length 5>>stream\n/F Do\nendstream"]
+    for n in range(6, 18):
+        body = b"/F Do " * 10
+        objs.append(b"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]/Resources<</XObject<</F %d 0 R>>>>/Length %d>>stream\n%s\nendstream" % (n, len(body), body))
+    objs.append(b"<</Type/XObject/Subtype/Form/BBox[0 0 9 9]/Length 3>>stream\nq Q\nendstream")
+    out, offsets = b"%PDF-1.7\n", []
+    for i, o in enumerate(objs, 1):
+        offsets.append(len(out))
+        out += b"%d 0 obj%s endobj\n" % (i, o)
+    xref = len(out)
+    out += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1) + b"".join(b"%010d 00000 n \n" % o for o in offsets)
+    return out + b"trailer<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF" % (len(objs) + 1, xref)
+
+
+async def test_file_that_never_finishes_is_given_up(alice, monkeypatch):
+    monkeypatch.setattr("app.knowledge.isolate.SECONDS", 2)
+    assert (await alice.post("/api/knowledge/files", files={"file": ("bomb.pdf", pdf_bomb())})).status_code == 201
+    await asyncio.wait_for(drain(), 15)
+    s = (await alice.get("/api/knowledge/sources")).json()["items"][0]
+    assert s["status"] == "failed" and "too complicated" in s["error"]
+
+
+def test_long_titles_and_column_names_are_not_repeated():
+    long = "h" * 100_000
+    doc, _ = extract_html(f"<title>{long}</title><table><tr><td>{long}<td>b</tr>" + "<tr><td>a<td>b</tr>" * 1000 + "</table>", "http://x/")
+    assert len(doc.title) <= 150 and len(doc.text) < 150_000
+    heading = extract_file(f"# {long}\n".encode() + b"some text here\n", "a.txt").blocks[0].heading
+    assert len(heading) <= 150
+
+
+async def test_packed_page_is_unpacked_in_bounds():
+    import gzip
+    page = b"<p>hello</p>"
+    async with Site({"/ok": gzip.compress(page), "/bomb": gzip.compress(b"x" * 30_000_000), "/twice": gzip.compress(gzip.compress(page))},
+                    encoding={"/ok": "gzip", "/bomb": "gzip", "/twice": "gzip, gzip"}) as site:
+        assert (await fetch(site.url + "/ok")).body == page
+        for path in ("/bomb", "/twice"):
+            with pytest.raises(FetchError):
+                await fetch(site.url + path, max_bytes=100_000)
+
+
+async def test_hostile_sitemap_does_not_block_the_app(alice):
+    pages = {"/": PAGE.format(t="Home", b="Welcome to our pottery shop in Jaipur, open all year round."), "/sitemap.xml": "<loc>" + " " * 60_000 + "<loc>" * 60_000}
+    async with Site(pages) as site:
+        await alice.post("/api/knowledge/websites", json={"url": site.url})
+        await asyncio.wait_for(drain(), 15)
+    assert (await alice.get("/api/knowledge/sources")).json()["items"][0]["status"] == "ready"
+
+
+# ── Changes while an import runs ───────────────────────────────────────────
+async def test_answer_edited_while_it_is_processed_is_not_lost(alice, monkeypatch):
+    from app.knowledge import ingest
+    real, sid = ingest._swap, None
+
+    async def edit_then_swap(*args):
+        monkeypatch.setattr(ingest, "_swap", real)
+        r = await alice.put(f"/api/knowledge/answers/{sid}", json={"question": "Delivery cost?", "answer": "Delivery costs ₹80."})
+        assert r.status_code == 200
+        await real(*args)
+    sid = (await alice.post("/api/knowledge/answers", json={"question": "Delivery cost?", "answer": "Delivery costs ₹50."})).json()["source"]["id"]
+    monkeypatch.setattr(ingest, "_swap", edit_then_swap)
+    await drain()
+    out = answer(await (await visit(alice)).say("delivery cost?"))
+    assert "80" in out and "50" not in out
+
+
+async def test_passages_of_a_deleted_item_are_cleaned_up(alice):
+    """The app stopped after storing passages of an item that was deleted meanwhile."""
+    db, gone = TenantDB(alice.workspace_id), "f" * 24
+    await db.chunks.insert({"document_id": gone, "content": "ghost"})
+    await system.enqueue_job("ingest", alice.workspace_id, {"source_id": gone}, key=f"ingest:{gone}")
+    await drain()
+    assert await db.chunks.count({}) == 0

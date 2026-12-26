@@ -13,7 +13,8 @@ from app.db.tenant import TenantDB, now, parse_id
 from app.jobs.queue import Permanent
 from app.knowledge.chunk import make_passages
 from app.knowledge.crawl import crawl
-from app.knowledge.extract import Block, Extracted, UnreadableFile, extract_file
+from app.knowledge.extract import Block, Extracted, UnreadableFile
+from app.knowledge.isolate import read_file
 
 log = get_logger("knowledge.ingest")
 MAX_PASSAGES = 4000
@@ -22,8 +23,9 @@ EVERY = {"daily": timedelta(days=1), "weekly": timedelta(days=7)}
 
 async def process_source(db: TenantDB, source_id: str, last_attempt: bool) -> None:
     src = await db.sources.find_one({"_id": parse_id(source_id)})
-    if not src:
-        return  # deleted while waiting
+    if not src:  # deleted while waiting, or while an attempt that then crashed was storing passages
+        await db.chunks.delete_many({"document_id": source_id})
+        return
     had_content = bool(src.get("section_count"))
     await db.sources.update_one({"_id": src["_id"]}, {"$set": {"status": "processing", "error": None, "progress": None}})
     try:
@@ -81,7 +83,7 @@ async def _read(db: TenantDB, src: dict) -> list[tuple[str | None, Extracted]]:
         if not src.get("file_id"):
             raise UnreadableFile("The original file is no longer stored. Upload it again.")
         meta, data = await db.read_file(src["file_id"])
-        return [(None, await asyncio.to_thread(extract_file, data, meta["filename"]))]
+        return [(None, await read_file(data, meta["filename"]))]
 
     async def progress(done: int, total: int) -> None:
         await db.sources.update_one({"_id": src["_id"]}, {"$set": {"progress": {"done": done, "total": total}}})
