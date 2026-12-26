@@ -37,7 +37,11 @@ async def ping() -> bool:
         return False
 
 
-def get_database() -> AsyncDatabase:
+def get_client() -> AsyncMongoClient:
     if _client is None:
         raise RuntimeError("Database is not connected")
-    return _client[get_settings().DATABASE_NAME]
+    return _client
+
+
+def get_database() -> AsyncDatabase:
+    return get_client()[get_settings().DATABASE_NAME]

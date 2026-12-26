@@ -78,10 +78,11 @@ def _citation(n: int, h: Hit) -> dict:
     return {"n": n, "title": h.title, "url": h.url, "excerpt": excerpt, "type": h.type}
 
 
-def _attribute(text: str, hits: list[Hit]) -> list[int]:
+def _attribute(text: str, question: str, hits: list[Hit]) -> list[int]:
     """If the model forgot its citation marks, link the passage that shares most of the answer's words."""
-    words = set(keywords(text))
-    if len(words) < 3:
+    said = set(keywords(text))
+    words = said | set(keywords(question)) if len(said) < 5 else said
+    if len(words) < 3 or not said:
         return []
     scores = [(len(words & set(tokenize(f"{h.heading} {h.text}"))) / len(words), i) for i, h in enumerate(hits, 1)]
     best = max(scores, default=(0, 0))
@@ -152,9 +153,8 @@ async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
     declined = safe.declined
     if safe.blocked:
         log.info("unsupported claim held back", extra={"claims": safe.blocked[:5]})
-        if not safe.cited and not ctx.actions:
-            # Nothing supported is left to say.
-            declined = True
+        if not safe.cited and not ctx.actions and not _attribute(safe.output, result.query, ctx.hits):
+            declined = True  # nothing supported is left to say
         if len(safe.output.strip()) < 25 or declined:
             text = (" " if safe.output.strip() else "") + FALLBACK[lang]
             safe.output += text
@@ -165,7 +165,7 @@ async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
         yield {"type": "delta", "text": safe.output}
 
     result.text = safe.output.strip()
-    cited = safe.cited or ([] if declined or ctx.actions else _attribute(result.text, ctx.hits))
+    cited = safe.cited or ([] if declined or ctx.actions else _attribute(result.text, result.query, ctx.hits))
     if declined and not safe.cited:
         cited = []
     result.sources = [_citation(n, ctx.hits[n - 1]) for n in sorted(cited)]
