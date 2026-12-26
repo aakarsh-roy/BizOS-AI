@@ -96,7 +96,7 @@ Email links open the web app: `/verify-email?token=`, `/reset-password?token=`, 
 - /leads mirrors this with `status` and `{lead}`; create needs name and email.
 
 ## Analytics
-- GET /analytics?from=YYYY-MM-DD&to=YYYY-MM-DD → `{range, summary: {conversations, messages, resolution_rate, handoff_rate, answer_rate, leads, tickets, feedback_up, feedback_down, avg_messages}, previous: {same}, daily: [{date, conversations, leads, tickets, handoffs}], busy_hours: [{weekday 0-6 (Mon=0), hour, count}], top_questions: [{question, count}], usage: {ai_replies, limit, input_tokens, output_tokens, estimated_cost_usd}}`. Rates are 0..1 or null when there is no data.
+- GET /analytics?from=YYYY-MM-DD&to=YYYY-MM-DD → `{range, summary: {conversations, messages, resolution_rate, handoff_rate, answer_rate, leads, tickets, feedback_up, feedback_down, avg_messages}, previous: {same}, daily: [{date, conversations, leads, tickets, handoffs}], busy_hours: [{weekday 0-6 (Mon=0), hour, count}], top_questions: [{question, count}], usage: {ai_replies, limit, input_tokens, output_tokens, estimated_cost_usd}}`. Rates are 0..1 or null when there is no data. `range` also has `timezone`. `usage` always covers the current calendar month (UTC), not the chosen range.
 - GET /analytics/export.csv
 
 ## Integrations, billing, privacy
