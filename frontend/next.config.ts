@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
       },
       {
         // Loaded by every customer's website. Short browser cache so fixes arrive quickly.
-        source: "/widget.js",
+        source: "/:file(widget|widget-hi).js",
         headers: [
           { key: "Access-Control-Allow-Origin", value: "*" },
           { key: "Cross-Origin-Resource-Policy", value: "cross-origin" },

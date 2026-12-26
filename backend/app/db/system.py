@@ -220,6 +220,10 @@ async def due_resyncs(limit: int = 50) -> list[dict]:
         {"_id": 1, "company_id": 1}).limit(limit).to_list()
 
 
+async def all_source_ids() -> list[tuple[str, str]]:
+    return [(str(d["_id"]), d["company_id"]) async for d in get_database().documents.find({"status": {"$ne": "failed"}}, {"company_id": 1})]
+
+
 async def workspaces_with_retention() -> list[dict]:
     return await get_database().companies.find({"retention_days": {"$gt": 0}}, {"_id": 1, "retention_days": 1}).to_list()
 
@@ -229,5 +233,5 @@ async def record_email(doc: dict) -> None:
     await get_database().email_outbox.insert_one(doc | {"created_at": now()})
 
 
-async def recent_emails(to: str, limit: int = 20) -> list[dict]:
-    return await get_database().email_outbox.find({"to": to}).sort("created_at", -1).limit(limit).to_list()
+async def recent_emails(to: str | None, limit: int = 20) -> list[dict]:
+    return await get_database().email_outbox.find({"to": to} if to else {}).sort("created_at", -1).limit(limit).to_list()

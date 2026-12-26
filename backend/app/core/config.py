@@ -11,7 +11,7 @@ DEV_SECRET = "dev-only-secret-do-not-use-in-production-0000"
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore", populate_by_name=True)
+    model_config = SettingsConfigDict(env_file=("../.env", ".env"), env_file_encoding="utf-8", extra="ignore", populate_by_name=True)
 
     # App
     ENVIRONMENT: Literal["development", "test", "production"] = "development"
