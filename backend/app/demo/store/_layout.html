@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title><meta name="description" content="{{description}}"><meta name="robots" content="noindex">
+<style>
+:root{--ink:#1d2433;--soft:#5b6476;--line:#e3e6ec;--bg:#fff;--tint:#f3f5f9;--brand:#1f4fa3}
+*{box-sizing:border-box}body{margin:0;font:16px/1.6 "Trebuchet MS","Segoe UI",Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--brand)}.note{background:#fff4d6;font-size:13px;text-align:center;padding:6px 16px}
+header.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--line);max-width:1100px;margin:auto}
+.logo{font-weight:700;font-size:20px;text-decoration:none;color:var(--ink)}nav a{margin-right:16px;text-decoration:none;color:var(--soft);display:inline-block;padding:4px 0}nav a:hover{color:var(--brand)}
+main{max-width:1100px;margin:auto;padding:32px 24px 72px}h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 12px;max-width:18ch}h2{font-size:22px;margin:36px 0 8px}
+p,li{max-width:68ch}.lead{font-size:18px;color:var(--soft)}table{border-collapse:collapse;width:100%;max-width:760px;margin:12px 0}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--tint);font-size:14px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin:24px 0}.card{border:1px solid var(--line);border-radius:10px;padding:18px}.card h3{margin:0 0 4px;font-size:18px}.price{font-weight:700}
+footer{border-top:1px solid var(--line);background:var(--tint)}footer>div{max-width:1100px;margin:auto;padding:24px;font-size:14px;color:var(--soft)}
+</style></head><body>
+<div class="note" aria-hidden="true">Demo website of a fictional shop. The chat in the corner is the real product.</div>
+<header class="top"><a class="logo" href="/demo-store">Sahyadri Cycles</a><nav><a href="/demo-store/bikes">Bikes</a><a href="/demo-store/repairs">Repairs</a><a href="/demo-store/rentals">Rentals</a><a href="/demo-store/delivery">Delivery</a><a href="/demo-store/returns">Returns</a><a href="/demo-store/about">Contact</a></nav></header>
+<main>{{content}}</main>
+<footer><div>Sahyadri Cycles, 14 Karve Road, Erandwane, Pune 411004<br>Phone 020 5550 0142 · hello@sahyadricycles.example<br>Open Tuesday to Sunday, 10:00 am to 8:00 pm. Closed on Monday.</div></footer>
+{{widget}}</body></html>
