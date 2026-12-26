@@ -14,3 +14,4 @@
 | Run the answer-quality suite once with your own AI key | The baseline used the same open model, run locally and compressed | Yes |
 | Decide whether the repository stays public | It is public now, including `docs/internal` with the audit of the old version | Yes |
 | Try the chat on a real iPhone and Android phone | Only engines and emulation were available | Yes |
+| Choose a licence | The old README said MIT but there was no licence file. The line was removed. MIT would let anyone resell the code; without a licence nobody may reuse it | Yes |
