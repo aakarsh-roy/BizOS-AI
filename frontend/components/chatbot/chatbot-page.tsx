@@ -112,16 +112,21 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
     setErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !touched.includes(key.split(".")[0]))));
   };
 
-  // Opens the tab with the first problem and moves there.
-  const [focusError, setFocusError] = useState(0);
+  // Opens the tab with the first problem and moves there. The tab may take a moment
+  // to change, so this looks after every render until the field exists.
+  const seeking = useRef(false);
   useEffect(() => {
-    if (focusError) form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus();
-  }, [focusError]);
+    if (!seeking.current) return;
+    const field = form.current?.querySelector<HTMLElement>("[aria-invalid='true']");
+    if (!field) return;
+    seeking.current = false;
+    field.focus();
+  });
   const showProblems = (problems: Record<string, string>) => {
+    seeking.current = true;
     setErrors(problems);
     const fields = Object.keys(problems);
     if (!fields.some((field) => tabOf(field) === tab)) setTab(tabOf(fields[0]));
-    setTimeout(() => setFocusError((count) => count + 1), 80);
   };
 
   const save = async () => {
@@ -137,7 +142,11 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
       toast.success("Saved. Your website shows it from the next visit.");
     } catch (error) {
       const fields = error instanceof ApiError ? error.fields : {};
-      if (Object.keys(fields).length > 0) showProblems(fields);
+      // A problem with one time of a day is shown on the day.
+      const byRow = Object.fromEntries(
+        Object.entries(fields).map(([key, text]) => [key.replace(/^(hours\.days\.\w+)\..+$/, "$1"), text]),
+      );
+      if (Object.keys(byRow).length > 0) showProblems(byRow);
       else setFailure(errorMessage(error));
     } finally {
       setSaving(false);
@@ -195,7 +204,8 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_25rem] xl:gap-8">
-        <div ref={form} className="min-w-0">
+        {/* The margin keeps a focused field clear of the save bar. */}
+        <div ref={form} className="min-w-0 [&_:is(input,select,textarea)]:scroll-mb-32">
           <Tabs
             label="Chatbot settings"
             value={tab}
@@ -230,31 +240,30 @@ function Editor({ data, onSaved }: { data: ChatbotResponse; onSaved: (next: Chat
               </TabPanel>
             </fieldset>
           </Tabs>
+          {dirty && (
+            <div
+              role="region"
+              aria-label="Unsaved changes"
+              className="sticky bottom-18 z-20 mt-6 animate-pop rounded-md border border-line bg-raised px-4 py-3 shadow-float lg:bottom-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+                <p role="status" className={problemCount || failure ? "text-sm text-danger" : "text-sm font-medium"}>
+                  {failure ?? (problemCount ? "Not saved yet. Please check the marked fields." : "You have unsaved changes")}
+                </p>
+                <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
+                  <Button variant="secondary" disabled={saving} onClick={discard}>
+                    Discard
+                  </Button>
+                  <Button loading={saving} onClick={() => void save()}>
+                    Save changes
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
         {wide && <aside className="sticky top-20">{preview}</aside>}
       </div>
-
-      {dirty && (
-        <div
-          role="region"
-          aria-label="Unsaved changes"
-          className="sticky bottom-18 z-20 mt-6 animate-pop rounded-md border border-line bg-raised px-4 py-3 shadow-float lg:bottom-4"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-            <p role="status" className={problemCount || failure ? "text-sm text-danger" : "text-sm font-medium"}>
-              {failure ?? (problemCount ? "Not saved yet. Please check the marked fields." : "You have unsaved changes")}
-            </p>
-            <div className="flex gap-2 max-sm:w-full max-sm:*:flex-1">
-              <Button variant="secondary" disabled={saving} onClick={discard}>
-                Discard
-              </Button>
-              <Button loading={saving} onClick={() => void save()}>
-                Save changes
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {!wide && (
         <Sheet open={previewOpen} onOpenChange={setPreviewOpen} title="Preview and test">
@@ -306,7 +315,7 @@ function PreviewPanel({ draft, saved, dirty, poweredBy }: PreviewPanelProps) {
         </>
       ) : (
         <>
-          <TestChat chatbot={saved} className="h-[min(36rem,70dvh)]" />
+          <TestChat chatbot={saved} className="h-[min(36rem,calc(100dvh-16rem))] min-h-96" />
           <p className="text-sm text-muted">
             {dirty
               ? "Answers use your saved settings. Save your changes first to test them."

@@ -69,7 +69,7 @@ export function BotPreview({ chatbot, poweredBy = null, away = false, controls, 
 
   return (
     <div className={cn("grid gap-3", className)}>
-      <div className="relative h-[min(36rem,70dvh)] min-h-96">
+      <div className="relative h-[min(36rem,calc(100dvh-18rem))] min-h-96">
         <div ref={stage} className="h-full" />
         {state === "loading" && <Skeleton className="absolute inset-0 h-full rounded-xl" />}
         {state === "failed" && (

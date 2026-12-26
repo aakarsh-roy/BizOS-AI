@@ -17,13 +17,16 @@ const same = (a: unknown, b: unknown): boolean => {
   return a === b;
 };
 
-/** Only what differs. Objects are compared inside, lists are sent whole. */
+/** The opening and closing time of a day belong together: the API refuses one without the other. */
+const isDay = (value: Record<string, unknown>) => "open" in value && "close" in value;
+
+/** Only what differs. Objects are compared inside, lists and days are sent whole. */
 export function changedPart(saved: Record<string, unknown>, draft: Record<string, unknown>): Record<string, Json> {
   const out: Record<string, Json> = {};
   for (const [key, value] of Object.entries(draft)) {
     const before = saved[key];
     if (same(before, value)) continue;
-    out[key] = isObject(value) && isObject(before) ? changedPart(before, value) : (value as Json);
+    out[key] = isObject(value) && isObject(before) && !isDay(value) ? changedPart(before, value) : (value as Json);
   }
   return out;
 }

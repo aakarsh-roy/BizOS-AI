@@ -14,7 +14,7 @@ import { WebsiteForm } from "./website-form";
 const WAYS: { value: SourceType; label: string; hint: string; icon: ReactNode }[] = [
   { value: "website", label: "Website", hint: "Read your pages", icon: <Globe /> },
   { value: "file", label: "Files", hint: "Price lists, policies", icon: <FileText /> },
-  { value: "answer", label: "Written answer", hint: "Type it yourself", icon: <BookOpen /> },
+  { value: "answer", label: "Answer", hint: "Type it yourself", icon: <BookOpen /> },
 ];
 
 interface AddKnowledgeProps {
