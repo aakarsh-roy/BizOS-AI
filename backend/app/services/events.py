@@ -11,6 +11,7 @@ from app.core.safe_http import BlockedAddress, FetchError, fetch
 from app.db import system
 from app.db.tenant import TenantDB, now
 from app.services.email import queue_email
+from app.services.plans import plan_of
 
 log = get_logger("services.events")
 EVENT_TYPES = ["lead.created", "ticket.created", "ticket.updated", "handoff.requested", "conversation.closed"]
@@ -20,8 +21,9 @@ _SWITCH = {"lead.created": "on_lead", "ticket.created": "on_ticket", "handoff.re
 
 async def emit(db: TenantDB, event: str, data: dict) -> None:
     workspace = await db.workspace()
-    async for hook in db.webhooks.find({"active": True, "events": event}):
-        await queue_delivery(db, hook, event, data)
+    if plan_of(workspace).integrations:  # paused, not deleted, after a move to a smaller plan
+        async for hook in db.webhooks.find({"active": True, "events": event}):
+            await queue_delivery(db, hook, event, data)
     prefs = workspace.get("notifications") or {}
     if event in _SWITCH and prefs.get(_SWITCH[event], True):
         await _notify(db, workspace, event, data, prefs)

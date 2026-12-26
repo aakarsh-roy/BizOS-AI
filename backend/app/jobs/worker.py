@@ -10,6 +10,7 @@ from app.core.observability import capture_exception
 from app.db import system
 from app.db.tenant import TenantDB, now
 from app.jobs.queue import Permanent
+from app.services.plans import plan_of
 
 log = get_logger("jobs")
 LEASE = 120
@@ -83,6 +84,10 @@ async def run_job(job: dict) -> bool:
 
 async def schedule_due_work() -> None:
     for src in await system.due_resyncs():
+        db = TenantDB(src["company_id"])
+        if not plan_of(await db.workspace()).resync:
+            await db.sources.update_one({"_id": src["_id"]}, {"$set": {"resync": "off", "next_sync_at": None}})
+            continue
         await system.enqueue_job("ingest", src["company_id"], {"source_id": str(src["_id"])}, key=f"ingest:{src['_id']}")
     if await system.take_turn("retention", 86400):
         for ws in await system.workspaces_with_retention():

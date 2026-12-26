@@ -38,7 +38,9 @@ test("continues the conversation after a reload, and can start over", async ({ p
   await chat.expectReply(/no car parking/i);
   await page.reload();
   const again = new Widget(page);
-  await again.expectReply(/no car parking/i); // the panel is open again, as the visitor left it
+  // On a wide screen the panel is open again. On a phone it would cover the whole page, so it waits for a tap.
+  if (page.viewportSize().width <= 480) await again.open();
+  await again.expectReply(/no car parking/i);
   await again.dialog.getByRole("button", { name: "More options" }).click();
   await again.dialog.getByRole("button", { name: "Start a new conversation" }).click();
   await expect(again.dialog.getByText(/no car parking/i).filter({ visible: true })).toHaveCount(0);

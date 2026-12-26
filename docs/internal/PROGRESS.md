@@ -14,11 +14,9 @@
 
 ## Known issues
 - Opening hours: one span a day, none past midnight.
-- After a downgrade, existing API keys, webhooks and automatic refresh keep working.
 - An AI answer stopped by the visitor is not counted in the cost estimate.
 - Plan limits on knowledge items can be passed by a few items when many are added at the same moment.
-- `test_forged_forwarded_header_does_not_reset_the_limit` can fail if a 15-minute window ends during the test.
-- Atlas Vector Search, live Stripe and Razorpay, and real iOS and Android devices were not available for testing.
+- Atlas Vector Search, live Stripe and Razorpay, and real phones were not available for testing. Safari's and Firefox's engines and an emulated iPhone are tested in CI.
 
 ## Decisions
 See PLAN.md. Added since: work is merged with git and not through pull requests (see NEEDS_OWNER.md); documents are read in a separate process with limits; the login page asks for a session only when this browser logged in before.
