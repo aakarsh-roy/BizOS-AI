@@ -174,6 +174,11 @@ async def add_history(db: TenantDB, agent: dict) -> None:
         for status, ticket in zip(["resolved", "in_progress", "open"], await db.tickets.find({}).limit(3).to_list(), strict=False):
             await db.tickets.update_one({"_id": ticket["_id"]}, {"$set": {"status": status, "assigned_to": str(agent["_id"])}})
         await drain()
+        # The questions were asked with their chats, not all at the moment of seeding.
+        for gap in await db.gaps.find({}).to_list():
+            asked = await db.messages.find({"role": "visitor", "text": {"$in": gap["examples"]}}).sort("created_at", -1).limit(1).to_list()
+            if asked:
+                await db.gaps.update_one({"_id": gap["_id"]}, {"$set": {"last_asked_at": asked[0]["created_at"]}})
     finally:
         set_model(live)
 
