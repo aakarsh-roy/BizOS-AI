@@ -1,13 +1,29 @@
 """Group questions the bot could not answer, so the owner can add the missing answer once."""
 
+import re
+
 import numpy as np
 
 from app.ai.embeddings import get_embedder
 from app.db.tenant import TenantDB, now
 from app.knowledge.words import keywords
 
+_PRIVATE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]*\w|\+?\d[\d\s().-]{7,}\d")
+
+
+async def forget_questions(db: TenantDB, texts: list[str]) -> None:
+    """Remove one visitor's own words from the list of unanswered questions."""
+    texts = [_PRIVATE.sub("…", t[:500]) for t in texts]
+    async for gap in db.gaps.find({"$or": [{"examples": {"$in": texts}}, {"topic": {"$in": [t[:200] for t in texts]}}]}):
+        left = [e for e in gap["examples"] if e not in texts]
+        if left:
+            await db.gaps.update_one({"_id": gap["_id"]}, {"$set": {"examples": left, "topic": gap["topic"] if gap["topic"] not in {t[:200] for t in texts} else left[0][:200]}})
+        else:
+            await db.gaps.delete_one({"_id": gap["_id"]})
+
 
 async def record_gap(db: TenantDB, question: str, query: str) -> None:
+    question, query = _PRIVATE.sub("…", question), _PRIVATE.sub("…", query)
     text = query or question
     if not keywords(text):
         return

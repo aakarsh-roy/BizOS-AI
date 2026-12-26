@@ -387,6 +387,10 @@ async def test_razorpay_adapter(alice, client, monkeypatch):
 async def test_export_and_erase_one_visitor(alice):
     v = await visit(alice)
     await v.say("My name is Omar and my email is omar@example.com, please contact me")
+    await v.say("Do you rent llamas? call 98765 43210")
+    await drain()
+    gap = (await alice.get("/api/knowledge/gaps")).json()["items"][0]
+    assert "llamas" in gap["topic"] and "98765" not in gap["topic"]
     other = await visit(alice)
     await other.say("hello")
     found = (await alice.get("/api/privacy/visitors", params={"q": "omar"})).json()["items"]
@@ -394,6 +398,7 @@ async def test_export_and_erase_one_visitor(alice):
     data = (await alice.get(f"/api/privacy/visitors/{found[0]['visitor_id']}/export")).json()
     assert data["leads"][0]["email"] == "omar@example.com" and data["conversations"][0]["messages"]
     await alice.delete(f"/api/privacy/visitors/{found[0]['visitor_id']}")
+    assert (await alice.get("/api/knowledge/gaps")).json()["total"] == 0
     assert "omar" not in (await alice.get("/api/leads")).text and (await alice.get("/api/conversations")).json()["total"] == 1
 
 

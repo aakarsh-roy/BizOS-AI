@@ -5,6 +5,7 @@ from datetime import timedelta
 from app.core.errors import NotFound
 from app.db.tenant import TenantDB, now
 from app.services.chat import message_view
+from app.services.gaps import forget_questions
 from app.services.records import lead_view, ticket_view
 
 
@@ -36,6 +37,8 @@ async def export_visitor(db: TenantDB, visitor_id: str) -> dict:
 
 async def delete_visitor(db: TenantDB, visitor_id: str, by_email: bool = True) -> dict:
     visitor, convs, leads, tickets = await _find(db, visitor_id, by_email)
+    said = await db.messages.find({"conversation_id": {"$in": [str(c["_id"]) for c in convs]}, "role": "visitor"}, {"text": 1}).to_list()
+    await forget_questions(db, [m["text"] for m in said])
     await delete_conversations(db, convs)
     await db.leads.delete_many({"_id": {"$in": [x["_id"] for x in leads]}})
     await db.tickets.delete_many({"_id": {"$in": [x["_id"] for x in tickets]}})
