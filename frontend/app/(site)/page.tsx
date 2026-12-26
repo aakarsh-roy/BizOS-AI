@@ -91,7 +91,7 @@ export default async function LandingPage() {
           id="demo"
           title="Ask it something"
           split
-          intro={`This is a real chatbot, set up the same way yours would be, with information about ${name}. It is the same chat your visitors would get.`}
+          intro="This is a real chatbot for an example bicycle shop. It read the shop's website and files the same way it would read yours."
         >
           <LiveDemo botId={demoBotId} buttonClassName={buttonClass({ size: "lg" })} />
         </Section>

@@ -43,7 +43,7 @@ export function LiveDemo({ botId, buttonClassName }: { botId: string; buttonClas
           <MessageCircle aria-hidden="true" /> {state === "loading" ? "Starting the demo" : "Start the demo"}
         </button>
       )}
-        <a href="/demo-store" className="font-medium text-primary-text underline underline-offset-4">
+        <a href="/demo-store" target="_blank" className="font-medium text-primary-text underline underline-offset-4">
           See it on the shop&apos;s website
         </a>
       </div>
