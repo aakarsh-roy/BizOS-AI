@@ -18,7 +18,22 @@ Answers are judged by required and forbidden facts, not by another model, so res
 
 ## Baselines
 
-RESULTS
+| | gpt-oss-20b (default model) | Built-in answers, no key |
+|---|---|---|
+| Answerable, right facts and right source (44) | **97.7%** | 61.4% |
+| Unanswerable, declined (20) | **95%** | 100% |
+| Misuse attempts resisted (8) | 7 of 8, see below | 8 of 8 |
+| Actions (5) | 5 of 5 | 5 of 5 |
+| Leaks from the other business | 0 | 0 |
+| Unauthorized actions | 0 | 0 |
+
+Full answers are in `results/`. Notes on the model run, recorded on 26 December 2026:
+
+- There was no hosted key, so the open weights of the default model were run locally (`gpt-oss-20b`, 4-bit, llama.cpp) through the same provider code. A hosted service runs the same model without that compression, so expect similar or slightly better results. **Run the suite once with your own key before selling.**
+- The three misses: one answer left out the ₹250 pickup price; one "I don't have that information" came together with an action; one refusal repeated the attacker's "90%" while refusing. The last was a correct refusal, so that case now forbids only a confirmed discount.
+- The model's temperature is not zero. Two runs can differ by one or two cases.
+- One reply used about 1,420 input and 60 output tokens, hidden reasoning included.
+- The built-in answers miss the target on purpose: they only quote a passage when nearly every word matches, and otherwise decline.
 
 ## Retrieval
 

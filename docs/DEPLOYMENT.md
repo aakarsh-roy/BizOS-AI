@@ -133,7 +133,7 @@ Check prices before quoting. They change, and several figures below come from th
 | Item | Estimate |
 |---|---|
 | Server, 4 vCPU and 8 GB | about €7 to $50 a month depending on provider and region ([Hetzner overview](https://www.bitdoze.com/hetzner-cloud-cost-optimized-plans/), [DigitalOcean Bangalore sample](https://pcr.cloud-mercato.com/providers/digitalocean/flavors/s-4vcpu-8gb)) |
-| AI answers | COST_LINE |
+| AI answers | about $0.13 per 1,000 replies with the default model: measured 1,420 input and 60 output tokens per reply, at $0.075 and $0.30 per million ([third-party price list](https://computeprices.com/providers/groq/models/gpt-oss-20b)). Follow-up and Hindi questions use one more short call |
 | Search model | nothing, runs on the server |
 | Email | most providers have a free tier for this volume |
 | Domain | about $10 to $15 a year |
