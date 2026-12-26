@@ -70,7 +70,8 @@ async def add_message(db: TenantDB, conv: dict, role: str, text: str, *, unread:
     if unread:
         changes["unread"] = True
     inc = {"message_count": 1} | ({"bot_replies": 1} if role == "bot" else {})
-    await db.conversations.update_one({"_id": conv["_id"]}, {"$set": changes, "$inc": inc})
+    if not await db.conversations.update_one({"_id": conv["_id"]}, {"$set": changes, "$inc": inc}):
+        await db.messages.delete_one({"_id": doc["_id"]})  # the conversation was deleted while this was being written
     return doc
 
 
@@ -213,7 +214,8 @@ async def _save(db: TenantDB, conv: dict, visitor_msg: dict, result: TurnResult)
         await db.conversations.update_one({"_id": conv["_id"]}, {"$set": {"last_answered": result.answered}})
     await usage.record_tokens(db, result.input_tokens, result.output_tokens)
     if result.answered is False and conv["channel"] != "test":
-        await system.enqueue_job("knowledge_gap", db.workspace_id, {"question": visitor_msg["text"][:500], "query": result.query[:300]})
+        await system.enqueue_job("knowledge_gap", db.workspace_id, {
+            "question": visitor_msg["text"][:500], "query": result.query[:300], "conversation_id": str(conv["_id"])})
     return saved
 
 

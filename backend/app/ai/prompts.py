@@ -70,7 +70,7 @@ def user_prompt(message: str, hits: list[Hit]) -> str:
     if not hits:
         block = "(No passage matches this message.)"
     else:
-        block = "\n\n".join(f"[{i}] {h.title}{' > ' + h.heading if h.heading else ''}\n{_defuse(h.text)}" for i, h in enumerate(hits, 1))
+        block = "\n\n".join(f"[{i}] " + _defuse(f"{h.title}{' > ' + h.heading if h.heading else ''}\n{h.text}") for i, h in enumerate(hits, 1))
     return f"<passages>\n{block}\n</passages>\n\n<visitor_message>\n{_defuse(message)}\n</visitor_message>"
 
 

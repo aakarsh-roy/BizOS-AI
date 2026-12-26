@@ -17,7 +17,7 @@ async def _find(db: TenantDB, visitor_id: str, by_email: bool = True) -> tuple[d
     email = (visitor or {}).get("email") if by_email else None
     match = {"$or": [{"visitor_id": visitor_id}, *([{"conversation_id": {"$in": ids}}] if by_email else []), *([{"email": email}] if email else [])]}
     leads = await db.leads.find(match).to_list()
-    tickets = await db.tickets.find({"$or": [{"conversation_id": {"$in": ids}}, *([{"requester.email": email}] if email else [])]}).to_list()
+    tickets = await db.tickets.find({"$or": [{"conversation_id": {"$in": ids}}, {"visitor_id": visitor_id}, *([{"requester.email": email}] if email else [])]}).to_list()
     return visitor, convs, leads, tickets
 
 

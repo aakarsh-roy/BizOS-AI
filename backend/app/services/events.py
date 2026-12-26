@@ -14,6 +14,7 @@ from app.services.email import queue_email
 
 log = get_logger("services.events")
 EVENT_TYPES = ["lead.created", "ticket.created", "ticket.updated", "handoff.requested", "conversation.closed"]
+NOTICES_PER_HOUR = 100
 _SWITCH = {"lead.created": "on_lead", "ticket.created": "on_ticket", "handoff.requested": "on_handoff"}
 
 
@@ -27,6 +28,10 @@ async def emit(db: TenantDB, event: str, data: dict) -> None:
 
 
 async def _notify(db: TenantDB, workspace: dict, event: str, data: dict, prefs: dict) -> None:
+    # Visitors can cause these, and an owner can enter any address. A cap keeps us from being used to flood mailboxes.
+    if (await system.hit_counter(f"notify:{db.workspace_id}", 3600))[0] > NOTICES_PER_HOUR:
+        log.warning("notification email skipped, too many this hour", extra={"workspace_id": db.workspace_id})
+        return
     recipients = prefs.get("recipients") or [m["email"] async for m in db.members.find({"role": {"$in": ["owner", "admin"]}}, {"email": 1})]
     app = get_settings().app_url
     if event == "lead.created":

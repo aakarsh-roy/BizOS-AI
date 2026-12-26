@@ -12,10 +12,10 @@ from typing import Protocol
 import httpx
 
 from app.core.config import get_settings
-from app.core.errors import ApiError
+from app.core.errors import ApiError, NotFound
 from app.core.logging import get_logger
 from app.db import system
-from app.db.tenant import TenantDB, now
+from app.db.tenant import TenantDB, TenantViolation, now
 from app.services.plans import PLANS
 
 log = get_logger("services.billing")
@@ -29,6 +29,7 @@ class BillingEvent:
     status: str  # active, past_due, cancelled
     plan: str | None = None
     renews_at: datetime | None = None
+    ends: bool | None = None  # will stop at the end of the paid period; None when the provider does not say
 
 
 class Provider(Protocol):
@@ -111,7 +112,8 @@ class Stripe:
             status = "cancelled"
         end = sub.get("current_period_end") or ((sub.get("items") or {}).get("data") or [{}])[0].get("current_period_end")
         meta = sub.get("metadata") or {}
-        return BillingEvent(event["id"], meta.get("workspace_id"), sub["id"], status, meta.get("plan"), datetime.fromtimestamp(end, UTC) if end else None)
+        return BillingEvent(event["id"], meta.get("workspace_id"), sub["id"], status, meta.get("plan"), datetime.fromtimestamp(end, UTC) if end else None,
+                            bool(sub.get("cancel_at_period_end")))
 
 
 class Razorpay:
@@ -173,16 +175,32 @@ async def apply_event(event: BillingEvent) -> None:
     """Idempotent. A past-due account keeps its plan while the provider retries the payment."""
     if not await system.first_billing_event(event.id):
         return
+    try:
+        await _apply(event)
+    except Exception:
+        await system.forget_billing_event(event.id)  # the provider sends it again, and then it must count
+        raise
+
+
+async def _apply(event: BillingEvent) -> None:
     workspace_id = (event.subscription_id and await system.workspace_id_for_subscription(event.subscription_id)) or event.workspace_id
     if not workspace_id:
         log.error("payment event without a workspace", extra={"event_id": event.id})
         return
-    db = TenantDB(workspace_id)
-    current = (await db.workspace()).get("billing") or {}
-    if event.status == "cancelled" and current.get("subscription_id") not in (None, event.subscription_id):
-        return  # an old subscription ended after a new one started
+    try:
+        db = TenantDB(workspace_id)
+        current = (await db.workspace()).get("billing") or {}
+    except (NotFound, TenantViolation):
+        log.error("payment event for an unknown workspace", extra={"event_id": event.id})
+        return
+    same = current.get("subscription_id") == event.subscription_id
+    if current.get("subscription_id") and not same and (event.status != "active" or event.ends):
+        return  # news about an old subscription after a new one started
+    if same and current.get("status") == "cancelled" and current.get("provider") != "test":
+        return  # events can arrive out of order, and a subscription that ended never starts again
+    ends = event.ends if event.ends is not None else same and bool(current.get("cancel_at_period_end"))
     changes: dict = {"billing": {"provider": get_settings().BILLING_PROVIDER, "subscription_id": event.subscription_id, "status": event.status,
-                                 "renews_at": event.renews_at, "updated_at": now()}}
+                                 "renews_at": event.renews_at, "cancel_at_period_end": ends and event.status != "cancelled", "updated_at": now()}}
     if event.status == "active" and event.plan in PLANS and PLANS[event.plan].public:
         changes["plan"] = event.plan
     elif event.status == "cancelled":

@@ -61,6 +61,9 @@ async def ask(body: Ask, db: TenantDB = Depends(api_db)):
     except ModelError:
         await usage.release_reply(db)
         raise ApiError("The answer could not be created. Please try again.", code="answer_failed", status=503) from None
+    except Exception:
+        await usage.release_reply(db)
+        raise
     await usage.record_tokens(db, result.input_tokens, result.output_tokens)
     return {"answer": result.text, "answered": result.answered, "sources": result.sources}
 

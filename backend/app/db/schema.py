@@ -35,7 +35,7 @@ INDEXES: dict[str, list[tuple[list, dict]]] = {
     "audit_log": [([("company_id", A), ("created_at", D)], {})],
     "usage": [([("company_id", A), ("period", A)], {"unique": True})],
     "counters": [([("company_id", A), ("key", A)], {"unique": True})],
-    "invites": [([("token_hash", A)], {}), ([("company_id", A)], {}), ([("expires_at", A)], {"expireAfterSeconds": 0})],
+    "invites": [([("token_hash", A)], {}), ([("mail_hash", A)], {}), ([("company_id", A)], {}), ([("expires_at", A)], {"expireAfterSeconds": 0})],
     "api_keys": [([("key_hash", A)], {}), ([("company_id", A)], {})],
     "file_index": [([("company_id", A)], {})],
     "sessions": [([("token_hash", A)], {}), ([("used_hashes", A)], {}), ([("user_id", A)], {}),

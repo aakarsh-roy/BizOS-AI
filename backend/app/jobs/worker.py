@@ -32,7 +32,7 @@ async def _run(job: dict, last_attempt: bool) -> None:
         await deliver(db, p["delivery_id"])
     elif kind == "knowledge_gap":
         from app.services.gaps import record_gap
-        await record_gap(db, p["question"], p["query"])
+        await record_gap(db, p["question"], p["query"], p.get("conversation_id"))
     elif kind == "retention":
         from app.services.privacy import apply_retention
         removed = await apply_retention(db, p["days"])
@@ -50,26 +50,28 @@ async def run_job(job: dict) -> bool:
     async def heartbeat():
         while True:
             await asyncio.sleep(LEASE / 3)
-            await system.extend_job(job["_id"], LEASE)
+            try:
+                await system.extend_job(job, LEASE)
+            except Exception:  # a short database problem must not end the heartbeat, or a second worker starts the job
+                log.warning("job lease not extended", exc_info=True)
 
     beat = asyncio.create_task(heartbeat())
     try:
         if job["attempts"] > limit:
             raise Permanent("The job stopped unexpectedly too many times.")
         await _run(job, last)
-        await system.finish_job(job["_id"], {"status": "done", "finished_at": now(), "error": None})
+        await system.finish_job(job, {"status": "done", "error": None})
         return True
     except asyncio.CancelledError:
-        await asyncio.shield(system.finish_job(job["_id"], {"status": "queued", "run_at": now(), "attempts": job["attempts"] - 1}, drop_key=False))
+        await asyncio.shield(system.requeue_job(job, {"run_at": now(), "attempts": job["attempts"] - 1}))
         raise
     except Exception as exc:
         permanent = isinstance(exc, Permanent) or last or type(exc).__name__ == "NotFound"
-        changes: dict = {"error": f"{type(exc).__name__}: {exc}"[:500]}
+        error = f"{type(exc).__name__}: {exc}"[:500]
         if permanent:
-            changes |= {"status": "failed", "finished_at": now()}
+            await system.finish_job(job, {"status": "failed", "error": error})
         else:
-            changes |= {"status": "queued", "run_at": now() + timedelta(seconds=BACKOFF[min(job["attempts"] - 1, len(BACKOFF) - 1)])}
-        await system.finish_job(job["_id"], changes, drop_key=permanent)
+            await system.requeue_job(job, {"error": error, "run_at": now() + timedelta(seconds=BACKOFF[min(job["attempts"] - 1, len(BACKOFF) - 1)])})
         log.warning("job failed", extra={"kind": job["kind"], "attempt": job["attempts"], "will_retry": not permanent, "reason": str(exc)[:300]})
         if last and not isinstance(exc, Permanent):
             capture_exception(exc)
@@ -94,6 +96,8 @@ class Worker:
 
     def start(self) -> None:
         self.tasks = [asyncio.create_task(self._loop()) for _ in range(get_settings().WORKER_CONCURRENCY)]
+        # Imports take minutes. One extra loop only sends email, so sign-in links never wait behind them.
+        self.tasks.append(asyncio.create_task(self._loop("email")))
         self.tasks.append(asyncio.create_task(self._scheduler()))
 
     async def _wait(self, seconds: float) -> None:
@@ -102,10 +106,10 @@ class Worker:
         except TimeoutError:
             pass
 
-    async def _loop(self) -> None:
+    async def _loop(self, kind: str | None = None) -> None:
         while not self.stopping.is_set():
             try:
-                job = await system.claim_job(LEASE)
+                job = await system.claim_job(LEASE, kind)
                 if job:
                     await run_job(job)
                 else:

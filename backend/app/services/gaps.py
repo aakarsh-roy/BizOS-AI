@@ -5,10 +5,10 @@ import re
 import numpy as np
 
 from app.ai.embeddings import get_embedder
-from app.db.tenant import TenantDB, now
+from app.db.tenant import TenantDB, now, parse_id
 from app.knowledge.words import keywords
 
-_PRIVATE = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]*\w|\+?\d[\d\s().-]{7,}\d")
+_PRIVATE = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{0,190}\w|\+?\d[\d\s().-]{7,}\d")
 
 
 async def forget_questions(db: TenantDB, texts: list[str]) -> None:
@@ -22,7 +22,9 @@ async def forget_questions(db: TenantDB, texts: list[str]) -> None:
             await db.gaps.delete_one({"_id": gap["_id"]})
 
 
-async def record_gap(db: TenantDB, question: str, query: str) -> None:
+async def record_gap(db: TenantDB, question: str, query: str, conversation_id: str | None = None) -> None:
+    if conversation_id and not await db.conversations.find_one({"_id": parse_id(conversation_id)}, {"_id": 1}):
+        return  # the visitor's data was deleted while this waited
     question, query = _PRIVATE.sub("…", question), _PRIVATE.sub("…", query)
     text = query or question
     if not keywords(text):

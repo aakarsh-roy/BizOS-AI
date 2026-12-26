@@ -417,3 +417,85 @@ async def test_retention(alice):
     from app.services.privacy import apply_retention
     assert await apply_retention(db, 30) == 1
     assert await db.messages.count({"conversation_id": str(old["_id"])}) == 0 and await db.conversations.count({}) == 1
+
+
+async def test_visitor_delete_covers_the_contact_form(alice):
+    v = await visit(alice)
+    await v.http.post("/api/widget/contact", json={"name": "Lee", "email": "lee@example.com", "message": "Please call"})
+    assert (await alice.get("/api/tickets")).json()["total"] == 1
+    assert (await v.http.delete("/api/widget/me")).json()["deleted"] == {"conversations": 0, "leads": 1, "tickets": 1}
+    assert (await alice.get("/api/tickets")).json()["total"] == 0
+
+
+async def test_nothing_is_written_after_a_visitor_deleted_their_data(alice):
+    from app.services.chat import add_message
+    v = await visit(alice)
+    await v.say("Do you rent llamas?")
+    db = TenantDB(alice.workspace_id)
+    conv = await db.conversations.find_one({})
+    await v.http.delete("/api/widget/me")
+    await add_message(db, conv, "bot", "an answer that was still being written")
+    await drain()  # the unanswered question was still waiting in the queue
+    assert await db.messages.count({}) == 0 and await db.gaps.count({}) == 0
+
+
+async def test_handoff_emails_are_limited_per_address(alice):
+    codes = []
+    for _ in range(21):
+        codes.append((await (await visit(alice)).http.post("/api/widget/handoff", json={})).status_code)
+    assert codes == [200] * 20 + [429]
+
+
+async def test_notification_emails_are_capped(alice, monkeypatch):
+    monkeypatch.setattr("app.services.events.NOTICES_PER_HOUR", 2)
+    for i in range(4):
+        await alice.post("/api/leads", json={"name": "Lee", "email": f"lee{i}@example.com"})
+    assert await get_database().jobs.count_documents({"kind": "email", "company_id": alice.workspace_id}) == 2
+
+
+async def test_website_with_an_impossible_port(alice):
+    assert (await alice.put("/api/chatbot", json={"allowed_origins": ["https://shop.example:99999"]})).status_code == 422
+    await alice.put("/api/chatbot", json={"allowed_origins": ["https://shop.example"]})
+    r = await new_client(headers={"Origin": "https://shop.example:99999"}).post("/api/widget/session", json={"bot_id": await alice.bot_id()})
+    assert r.status_code == 403
+
+
+# ── Billing events that arrive late, twice or out of order ─────────────────
+def paid(ws, sub="late_1", status="active", plan="growth", **kw) -> billing.BillingEvent:
+    return billing.BillingEvent(f"evt-{time.monotonic_ns()}", ws, f"{sub}-{ws}", status, plan, **kw)
+
+
+async def test_payment_event_counts_after_a_failure(alice, monkeypatch):
+    event, real = paid(alice.workspace_id), TenantDB.update_workspace
+
+    async def broken(*_):
+        raise RuntimeError("database is away")
+    monkeypatch.setattr(TenantDB, "update_workspace", broken)
+    with pytest.raises(RuntimeError):
+        await billing.apply_event(event)
+    monkeypatch.setattr(TenantDB, "update_workspace", real)
+    await billing.apply_event(event)
+    assert (await TenantDB(alice.workspace_id).workspace())["plan"] == "growth"
+
+
+async def test_payment_events_out_of_order(alice):
+    ws, state = alice.workspace_id, TenantDB(alice.workspace_id).workspace
+    await billing.apply_event(paid(ws))
+    await billing.apply_event(paid(ws, ends=True))
+    assert (await state())["billing"]["cancel_at_period_end"] is True
+    await billing.apply_event(paid(ws, "late_2", plan="starter", ends=False))
+    for late in (paid(ws, ends=True), paid(ws, status="past_due"), paid(ws, status="cancelled")):
+        await billing.apply_event(late)
+        assert (await state())["plan"] == "starter" and (await state())["billing"]["subscription_id"] == f"late_2-{ws}"
+    await billing.apply_event(paid(ws, "late_2", status="cancelled"))
+    await billing.apply_event(paid(ws, "late_2", plan="starter"))
+    assert (await state())["plan"] == "free"
+    await billing.apply_event(paid("f" * 24))  # a deleted workspace: noted, not an error
+
+
+async def test_workspace_with_a_running_subscription_cannot_be_deleted(alice):
+    db, body = TenantDB(alice.workspace_id), {"confirm_name": "Alice Bakery"}
+    await db.update_workspace({"$set": {"billing": {"subscription_id": "s", "status": "past_due"}}})
+    assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 409
+    await db.update_workspace({"$set": {"billing.cancel_at_period_end": True}})
+    assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 200

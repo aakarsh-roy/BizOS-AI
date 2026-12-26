@@ -46,7 +46,7 @@ SAY = {
                "Yeh abhi nahi ho paya. Kripya thodi der mein phir koshish karein."),
 }
 _LANG = {"other": 0, "hi": 1, "hinglish": 2}
-EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]*\w")
+EMAIL = re.compile(r"[\w.+-]{1,64}@[\w-]{1,63}\.[\w.-]{0,190}\w")
 PHONE = re.compile(r"\+?\d[\d\s-]{7,}\d")
 _HELLO = re.compile(r"^\W*(hi+|hello|hey|namaste|namaskar|good (morning|afternoon|evening)|नमस्ते|नमस्कार)\b.{0,25}$", re.I)
 _THANKS = re.compile(r"^\W*(thanks?|thank you|ok(ay)?|great|dhanyavaad|shukriya|theek hai|धन्यवाद|शुक्रिया)\b.{0,25}$", re.I)
