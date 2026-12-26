@@ -1,0 +1,13 @@
+# HTTPS certificates are requested and renewed automatically for DOMAIN.
+{$DOMAIN} {
+	# Chat answers are streamed: no compression, and every piece is sent at once.
+	handle /api/* {
+		reverse_proxy api:8000 {
+			flush_interval -1
+		}
+	}
+	handle {
+		encode zstd gzip
+		reverse_proxy web:3000
+	}
+}

@@ -1,0 +1,59 @@
+# Everything one installation needs. See docs/DEPLOYMENT.md.
+#   ./scripts/init-env.sh && docker compose up -d --build
+# With a domain and automatic HTTPS:  docker compose --profile https up -d --build
+name: bizos
+
+services:
+  db:
+    image: mongo:8.0
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: bizos
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Run ./scripts/init-env.sh first}
+    volumes: [db:/data/db]
+    # Not published: only the api container can reach it.
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet -u bizos -p \"$$MONGO_INITDB_ROOT_PASSWORD\" --eval 'db.adminCommand({ping:1}).ok' | grep -q 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGODB_URI: mongodb://bizos:${MONGO_PASSWORD}@db:27017/?authSource=admin
+    depends_on:
+      db: {condition: service_healthy}
+    stop_grace_period: 30s
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    # Only what the pages need. Keys and passwords stay in the api container.
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      APP_URL: ${FRONTEND_URL:-http://localhost:3000}
+      BRAND_NAME: ${BRAND_NAME:-}
+      BRAND_LOGO_URL: ${BRAND_LOGO_URL:-}
+      BRAND_COLOR: ${BRAND_COLOR:-}
+      BRAND_SUPPORT_EMAIL: ${BRAND_SUPPORT_EMAIL:-}
+      SHOW_PRICING: ${SHOW_PRICING:-true}
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:3000"]
+    depends_on:
+      api: {condition: service_healthy}
+
+  proxy:
+    image: caddy:2
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [web, api]
+
+volumes:
+  db:
+  caddy:

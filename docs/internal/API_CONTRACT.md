@@ -15,7 +15,7 @@ Agreed before parallel work. Base path `/api`. The browser always calls same-ori
 ```ts
 type Role = "owner" | "admin" | "agent";
 User { id; name; email; role: Role | null; email_verified: boolean; is_superadmin: boolean }
-Workspace { id; name; website: string|null; industry: string|null; timezone: string; plan: string;
+Workspace { id; name; website: string|null; industry: string|null; timezone: string; plan: string; plan_features: ("resync"|"integrations"|"hide_brand")[];
   notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; recipients: string[] };
   retention_days: number|null; created_at }
 Setup { knowledge_added: boolean; knowledge_ready: boolean; tested: boolean; customized: boolean; installed: boolean; installed_on: string|null; dismissed: boolean }
@@ -96,7 +96,7 @@ Email links open the web app: `/verify-email?token=`, `/reset-password?token=`, 
 - /leads mirrors this with `status` and `{lead}`; create needs name and email.
 
 ## Analytics
-- GET /analytics?from=YYYY-MM-DD&to=YYYY-MM-DD → `{range, summary: {conversations, messages, resolution_rate, handoff_rate, answer_rate, leads, tickets, feedback_up, feedback_down, avg_messages}, previous: {same}, daily: [{date, conversations, leads, tickets, handoffs}], busy_hours: [{weekday 0-6 (Mon=0), hour, count}], top_questions: [{question, count}], usage: {ai_replies, limit, input_tokens, output_tokens, estimated_cost_usd}}`. Rates are 0..1 or null when there is no data.
+- GET /analytics?from=YYYY-MM-DD&to=YYYY-MM-DD → `{range, summary: {conversations, messages, resolution_rate, handoff_rate, answer_rate, leads, tickets, feedback_up, feedback_down, avg_messages}, previous: {same}, daily: [{date, conversations, leads, tickets, handoffs}], busy_hours: [{weekday 0-6 (Mon=0), hour, count}], top_questions: [{question, count}], usage: {ai_replies, limit, input_tokens, output_tokens, estimated_cost_usd}}`. Rates are 0..1 or null when there is no data. `range` also has `timezone`. `usage` always covers the current calendar month (UTC), not the chosen range.
 - GET /analytics/export.csv
 
 ## Integrations, billing, privacy
@@ -115,11 +115,11 @@ Snippet: `<script src="https://APP/widget.js" data-bot="PUBLIC_ID" async></scrip
 
 - POST /widget/session `{bot_id, resume_token?, page_url?}` → `{token, expires_in, resume_token, config, conversation: {id, status, messages: Message[]}|null}`.
   config = `{name, welcome_message, appearance, suggested_questions, greeting, consent, actions, booking_url, whatsapp_number, powered_by: {text,url}|null, away: {active, message}, handoff: boolean}`.
-  403 `origin_not_allowed`, 404 `bot_not_found`.
+  403 `origin_not_allowed`, 404 `not_found`.
 - All other calls: `Authorization: Bearer <token>`. On 401, request a new session with `resume_token` and retry once.
-- POST /widget/chat `{message (max 2000), conversation_id?, client_id}` → stream. Repeating a `client_id` does not duplicate the visitor message (used by retry).
-- GET /widget/messages?conversation_id&after → `{messages, status}` (poll every 2.5 s while status is waiting/human and the panel is open)
-- POST /widget/feedback `{message_id, rating: "up"|"down"}`; POST /widget/handoff `{conversation_id}` → `{status, message}`
+- POST /widget/chat `{message (max 2000), conversation_id?, client_id}` → stream. Repeating a `client_id` does not duplicate the visitor message (used by retry); if the answer was already finished it is replayed, not generated again.
+- GET /widget/messages?conversation_id&after → `{messages, status}` (messages can repeat: ignore IDs you already have; poll every 2.5 s while status is waiting/human and the panel is open)
+- POST /widget/feedback `{message_id, rating: "up"|"down"}`; POST /widget/handoff `{conversation_id?}` → `{conversation_id, status, message}` (creates the conversation when none exists yet)
 - POST /widget/contact `{name, email, phone?, message, conversation_id?}` → `{reference}`
 - POST /widget/reset → `{ok}` (next message starts a new conversation); DELETE /widget/me → deletes this visitor's data
 
