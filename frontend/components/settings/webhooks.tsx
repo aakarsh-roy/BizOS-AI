@@ -51,7 +51,7 @@ export function Webhooks({ allowed }: { allowed: boolean }) {
     <div className="grid gap-6">
       <Panel
         title="Connected addresses"
-        description="We send a message to these addresses when something happens, so other tools can react."
+        description="We tell these addresses when something happens."
         flush
         actions={
           allowed &&
@@ -105,7 +105,16 @@ export function Webhooks({ allowed }: { allowed: boolean }) {
       <SecretDialog secret={secret} title="Address connected" label="Signing secret" onClose={() => setSecret(null)}>
         Give this secret to the system that receives the events. With it, the system can check that an event really came from here.
       </SecretDialog>
-      <Sheet open={view === "log"} onOpenChange={() => setView(null)} title="Sent events" description={selected?.url}>
+      <Sheet
+        open={view === "log"}
+        onOpenChange={() => {
+          setView(null);
+          // The row shows how the last event went.
+          reload();
+        }}
+        title="Sent events"
+        description={selected?.url}
+      >
         {selected && <Deliveries hook={selected} />}
       </Sheet>
       <ConfirmDialog

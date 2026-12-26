@@ -93,6 +93,8 @@ function Plans({ billing, onChanged }: { billing: Billing; onChanged: () => void
   const [failure, setFailure] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState(false);
   const current = billing.plans.find((plan) => plan.id === billing.plan);
+  // Plans that are not for sale are missing from the list and only exist as full access.
+  const currentName = current?.name ?? "Full access";
   const freeName = billing.plans.find((plan) => plan.id === "free")?.name ?? "Free";
   // Plans given by the operator have no payment behind them, so there is nothing to cancel.
   const subscribed = billing.plan !== "free" && billing.renews_at !== null;
@@ -129,7 +131,7 @@ function Plans({ billing, onChanged }: { billing: Billing; onChanged: () => void
     <div className="grid gap-6">
       {waiting && <Notice title="Thank you">We are waiting for the payment service to confirm. This page updates by itself.</Notice>}
       {paid && subscribed && !ending && (
-        <Notice tone="success" title={`You are on the ${current?.name ?? "new"} plan`}>
+        <Notice tone="success" title={`You are on the ${currentName} plan`}>
           Everything in it works from now on.
         </Notice>
       )}
@@ -140,7 +142,7 @@ function Plans({ billing, onChanged }: { billing: Billing; onChanged: () => void
       )}
 
       <Panel
-        title={`Your plan: ${current?.name ?? billing.plan}`}
+        title={`Your plan: ${currentName}`}
         description={
           !subscribed
             ? billing.plan === "free"
@@ -195,7 +197,7 @@ function Plans({ billing, onChanged }: { billing: Billing; onChanged: () => void
       <ConfirmDialog
         open={cancelling}
         onOpenChange={setCancelling}
-        title={`Cancel the ${current?.name ?? ""} plan?`}
+        title={`Cancel the ${currentName} plan?`}
         confirmLabel="Cancel plan"
         onConfirm={async () => {
           await api.post("/billing/cancel");

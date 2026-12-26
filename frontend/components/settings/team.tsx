@@ -160,8 +160,8 @@ export function TeamSettings() {
         {link && (
           <div className="grid gap-4">
             <p className="text-sm text-muted">
-              We sent an email to <span className="font-semibold break-all text-ink">{link.email}</span>. You can also send this link
-              yourself, for example on WhatsApp. It works for 7 days and is shown only now.
+              Send this link to <span className="font-semibold break-all text-ink">{link.email}</span>, for example on WhatsApp. If
+              email is set up for this installation, they also get it that way. The link works for 7 days and is shown only now.
             </p>
             <Field label="Invitation link">
               <Input readOnly value={link.url} onFocus={(event) => event.target.select()} className="font-mono" />
