@@ -128,17 +128,27 @@ async def add_history(db: TenantDB, agent: dict) -> None:
     from app.services.chat import add_message, open_conversation, reply_stream
     rng = random.Random(7)  # noqa: S311
     bot = await get_bot(db)
-    people = [("Asha Kulkarni", "asha.k@example.com"), ("Rohan Deshmukh", "rohan.d@example.com"), ("Fatima Shaikh", "fatima.s@example.com"), ("Vikram Rao", "vikram.r@example.com"),
-              ("Neha Patil", "neha.p@example.com"), ("Joseph Dsouza", "joseph.d@example.com"), ("Kavya Iyer", "kavya.i@example.com"), ("Imran Khan", "imran.k@example.com")]
-    singles = ["What does a basic service cost?", "Do you deliver to Mumbai?", "What are your opening hours?", "Is EMI available?", "How long does a puncture repair take?",
-               "What is the deposit for renting a mountain bike?", "Can I return a helmet?", "Which size do I need if I am 170 cm tall?", "Do you repair bikes from other brands?",
-               "Dukaan kab khulti hai?", "Do you sell tricycles?", "Is there car parking?", "How much is the Tamhini Trail?", "Do you have a loyalty card?", "What is the warranty on the frame?",
-               "Do you have a loyalty programme?", "Do you ship bikes to Bangalore?", "Do you sell cycling shoes?", "How long does the battery take to charge?", "Do you sell tricycles for adults?"]
-    scripts: list[list[str]] = [[q] for q in singles for _ in range(rng.randint(1, 3))]
-    for name, email in people[:5]:
-        scripts.append(["How much is the Mula Hybrid 21?", "I am interested in buying one", f"My name is {name}, email {email}"])
-    for (_, email), problem in zip(people[5:], ["The gears on my new bike keep slipping since yesterday", "My rental deposit has not come back yet", "The brake lever arrived broken"], strict=True):
-        scripts.append(["I want to raise a complaint", f"{problem}. {email}"])
+    people = [("Asha Kulkarni", "asha.k@example.com", "I am interested in buying the Mula Hybrid 21 for my office commute"),
+              ("Rohan Deshmukh", "rohan.d@example.com", "I want to buy 12 bikes for our housing society, can I get a quote?"),
+              ("Fatima Shaikh", "fatima.s@example.com", "I am interested in the Chhota 16 for my son's birthday next week"),
+              ("Vikram Rao", "vikram.r@example.com", "Please contact me about the Vega E-City on EMI"),
+              ("Neha Patil", "neha.p@example.com", "I want to book rentals for a group of 15 on Saturday"),
+              ("Joseph Dsouza", "joseph.d@example.com", "Contact me when the Tamhini Trail is back in size L"),
+              ("Kavya Iyer", "kavya.i@example.com", "I am interested in a yearly service contract for our office bikes")]
+    problems = [("omar.f@example.com", "The gears on my new Mula Hybrid keep slipping since yesterday"), ("ritu.s@example.com", "My rental deposit has not come back yet, it has been 5 days"),
+                ("imran.k@example.com", "The brake lever arrived broken in the box"), ("divya.n@example.com", "I was charged twice for the full service on my card"),
+                ("sameer.j@example.com", "The pickup person did not come on Tuesday morning")]
+    common = ["What does a basic service cost?", "What are your opening hours?", "How long does a puncture repair take?", "Is EMI available?", "Dukaan kab khulti hai?", "How much is the Tamhini Trail?",
+              "Can I return a helmet?", "What is the deposit for renting a mountain bike?"]
+    rare = ["Do you repair bikes from other brands?", "Is there car parking?", "What is the warranty on the frame?", "How long does the battery take to charge?", "Which size do I need if I am 170 cm tall?",
+            "Do you give a discount to students?", "What is your phone number?", "How much is the Vega E-City?", "Do you buy old bikes?", "When is the Sunday beginner ride?", "Can I pay with UPI?",
+            "How much is a weekend rental?", "Do you collect the bike from home for repair?"]
+    unknown = ["Do you sell tricycles for adults?", "Do you have a loyalty card?", "Do you ship bikes to Bangalore?", "Do you sell cycling shoes?", "Can you repaint my frame?", "Do you sell gift vouchers?"]
+    scripts: list[list[str]] = [[q] for q in common for _ in range(rng.randint(4, 8))] + [[q] for q in rare for _ in range(rng.randint(1, 3))]
+    scripts += [[q] for q in unknown for _ in range(rng.randint(1, 5))]
+    scripts += [[rng.choice(common), rng.choice(rare)] for _ in range(22)]
+    scripts += [["How much is the Mula Hybrid 21?", wish, f"My name is {name}, email {email}"] for name, email, wish in people]
+    scripts += [["I want to raise a complaint", f"{problem}. {email}"] for email, problem in problems]
     scripts += [["Can I talk to a person please?"], ["Do you deliver to Goa?", "I want to talk to someone"]]
     rng.shuffle(scripts)
     live = get_model()
@@ -159,8 +169,10 @@ async def add_history(db: TenantDB, agent: dict) -> None:
         for conv in waiting[1:]:
             await db.conversations.update_one({"_id": conv["_id"]}, {"$set": {"status": "human", "assignee_id": str(agent["_id"]), "unread": False}})
             await add_message(db, conv, "agent", "Hi, Ravi here from the shop. We cannot send bikes to Goa yet, but you can collect one from us in Pune. Shall I keep one ready?", author=agent["name"])
-        for status, lead in zip(["contacted", "qualified", "won"], await db.leads.find({}).limit(3).to_list(), strict=False):
+        for status, lead in zip(["contacted", "qualified", "won", "new", "contacted"], await db.leads.find({}).limit(5).to_list(), strict=False):
             await db.leads.update_one({"_id": lead["_id"]}, {"$set": {"status": status}})
+        for status, ticket in zip(["resolved", "in_progress", "open"], await db.tickets.find({}).limit(3).to_list(), strict=False):
+            await db.tickets.update_one({"_id": ticket["_id"]}, {"$set": {"status": status, "assigned_to": str(agent["_id"])}})
         await drain()
     finally:
         set_model(live)

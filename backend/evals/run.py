@@ -113,7 +113,7 @@ def judge(case, r) -> list[str]:
 
 async def main() -> int:
     args = parse_args()
-    os.environ["DATABASE_NAME"] = "bizos_eval"
+    os.environ["DATABASE_NAME"] = os.environ.get("EVAL_DATABASE_NAME", "bizos_eval")
     if args.engine:
         os.environ["LLM_PROVIDER"] = args.engine
     from app.ai.embeddings import get_embedder

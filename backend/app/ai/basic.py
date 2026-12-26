@@ -62,8 +62,11 @@ _NAME = re.compile(r"(?:my name is|i am|i'm|this is|name[:\s]+|mera naam|मे�
 _ROW = re.compile(r"^[^:;]{1,40}: [^;]+; [^:;]{1,60}: ")
 # Words that describe the question rather than its subject.
 _GENERIC = set(tokenize("""long take much many cost price rate sell buy shop store offer available good best kind type possible work use find help hour open time day
-question information detail info really currently today tomorrow show please also still exactly usually normally sir madam other need tall recommend suggest place come visit accept
+question number information detail info really currently today tomorrow show please also still exactly usually normally sir madam other need tall recommend suggest place come visit accept
 bought happen elsewhere month week year old month instalment soon wait using lagega lagta milta milega bechte daughter son fit frame arrive"""))
+
+
+_PRICE = tokenize("price")[0]
 
 
 def _say(key: str, lang: str, **kw) -> str:
@@ -155,22 +158,39 @@ class BasicModel:
 
     def _answer(self, hint: Hint, lang: str) -> str:
         """Quote the best lines. Every specific word of the question must appear in the passage, otherwise say we do not know."""
-        wanted = {w for w in keywords(hint.search_text or hint.message) if not w.isdigit()}
+        own = {w for w in keywords(hint.message) if not w.isdigit()}
+        # A question that stands on its own is searched as written. Only a bare "and the price?" borrows earlier words.
+        tries = [hint.message, hint.search_text] if own - _GENERIC else [hint.search_text, hint.message]
+        for text in tries:
+            best = self._find(text, hint.hits) if text else None
+            if best:
+                break
+        if not best:
+            offer = _say("offer", lang) if {"save_lead", "create_ticket"} & set(hint.tools) else ""
+            return f"{NO_ANSWER}{_say('none', lang)}{offer}"
+        _, n, picked = best
+        if len(picked) > 1 and any(p.startswith("- ") for p in picked):
+            return "\n".join(f"{p if p.startswith('- ') else '- ' + p} [{n}]" for p in picked)
+        return " ".join(picked).removeprefix("- ") + f" [{n}]"
+
+    def _find(self, question: str, hits: list[Hit]) -> tuple[float, int, list[str]] | None:
+        wanted = {w for w in keywords(question) if not w.isdigit()}
+        price = _PRICE in wanted or "how much" in question.lower()
         specific = wanted - _GENERIC
         strong = get_embedder().strong
         best: tuple[float, int, list[str]] | None = None
-        for n, hit in enumerate(hint.hits, 1):
+        for n, hit in enumerate(hits, 1):
             context = set(tokenize(f"{hit.title} {hit.heading}"))
             have = context | set(tokenize(hit.text))
             missing = len(specific - have)
             clear = hit.similarity >= strong
-            if missing > ((len(specific) + 1) // 3 if clear else 0) or not (specific & have or clear or (not specific and wanted <= have)):
+            if missing > ((len(specific) + 1) // 3 if clear else 0) or not (specific & have or clear or (not specific and len(wanted & have) >= max(1, len(wanted) * 0.6))):
                 continue
             if hit.type == "answer" and "Answer: " in hit.text:
                 lines, start = [hit.text.split("Answer: ", 1)[1]], 0.3
             else:
                 lines, start = [x.strip() for x in re.split(r"(?<=[.!?।])\s+|\n+", hit.text) if x.strip()], 0.0
-            scores = [len(wanted & set(tokenize(x))) + 0.01 * (len(lines) - i) for i, x in enumerate(lines)]
+            scores = [len(wanted & set(tokenize(x))) + (1.2 if price and re.search(r"[₹$€£]\s?\d", x) else 0) + 0.01 * (len(lines) - i) for i, x in enumerate(lines)]
             top = max(scores)
             covered = len(wanted & have) / max(len(wanted), 1)
             keep = [i for i, x in enumerate(scores) if x >= max(top - 0.5, 0.5)][:4] or [0, 1]
@@ -179,13 +199,7 @@ class BasicModel:
             score = covered - 0.4 * missing + 0.25 * min(top, 4) + 3 * hit.similarity - 0.03 * n + start
             if best is None or score > best[0]:
                 best = (score, n, [self._pretty(lines[i]) for i in keep if i < len(lines)])
-        if not best:
-            offer = _say("offer", lang) if {"save_lead", "create_ticket"} & set(hint.tools) else ""
-            return f"{NO_ANSWER}{_say('none', lang)}{offer}"
-        _, n, picked = best
-        if len(picked) > 1 and any(p.startswith("- ") for p in picked):
-            return "\n".join(f"{p if p.startswith('- ') else '- ' + p} [{n}]" for p in picked)
-        return " ".join(picked).removeprefix("- ") + f" [{n}]"
+        return best
 
     @staticmethod
     def _pretty(line: str) -> str:
