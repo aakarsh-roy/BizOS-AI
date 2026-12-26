@@ -1,35 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Bot } from "lucide-react";
+import { BrandLogo } from "@/components/brand";
+import { buttonClass } from "@/components/ui/button-styles";
+
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background dot-grid relative overflow-hidden px-4">
-      <div className="absolute top-1/3 left-1/3 w-96 h-96 bg-blue-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-1/3 right-1/3 w-96 h-96 bg-purple-500/10 rounded-full blur-[120px] pointer-events-none" />
-      <div className="relative text-center max-w-md">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue to-primary flex items-center justify-center mx-auto mb-6">
-          <Bot className="w-8 h-8 text-white" />
-        </div>
-        <p className="text-sm font-medium text-primary mb-2">404</p>
-        <h1 className="text-3xl font-bold text-foreground mb-3">Page not found</h1>
-        <p className="text-muted mb-8">
-          The page you&apos;re looking for doesn&apos;t exist or was moved.
-        </p>
-        <div className="flex items-center justify-center gap-3">
-          <Link
-            href="/dashboard"
-            className="px-5 py-2.5 rounded-xl btn-primary text-sm font-medium"
-          >
-            Go to dashboard
-          </Link>
-          <Link
-            href="/"
-            className="px-5 py-2.5 rounded-xl text-sm font-medium text-muted hover:text-white border border-border hover:bg-white/5 transition-colors"
-          >
-            Home
-          </Link>
-        </div>
+    <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-start justify-center px-4 py-16">
+      <Link href="/">
+        <BrandLogo />
+      </Link>
+      <h1 className="mt-10 text-2xl font-semibold tracking-tight">There&apos;s nothing at this address</h1>
+      <p className="mt-2 text-muted">The page may have moved, or the link has a typing mistake.</p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Link href="/overview" className={buttonClass()}>
+          Go to your workspace
+        </Link>
+        <Link href="/" className={buttonClass({ variant: "secondary" })}>
+          Home page
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }
