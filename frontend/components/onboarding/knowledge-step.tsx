@@ -24,12 +24,13 @@ export function KnowledgeStep({ onNext }: { onNext: () => void }) {
   const working = sources.some(isWorking);
   const ready = sources.some((source) => source.status === "ready");
 
-  const title = working
+  const reading = website !== undefined && isWorking(website);
+  const title = reading
     ? "Reading your website"
     : ready
       ? "Your chatbot can answer questions now"
       : "Teach your chatbot its first answers";
-  const description = working
+  const description = reading
     ? "This takes a minute or two. You can add more below, or go on while it finishes."
     : website
       ? "Add anything your website doesn't mention, such as holiday hours or how to pay."
@@ -42,7 +43,7 @@ export function KnowledgeStep({ onNext }: { onNext: () => void }) {
       actions={
         <>
           <Button size="lg" onClick={onNext} className="max-sm:w-full">
-            {working ? "Continue while it reads" : "Continue"} <ArrowRight aria-hidden="true" />
+            {reading ? "Continue while it reads" : "Continue"} <ArrowRight aria-hidden="true" />
           </Button>
           {!ready && !working && data && (
             <p className="text-sm text-muted">Without any knowledge, it can only take messages for you.</p>
