@@ -4,6 +4,11 @@ import { useCallback } from "react";
 import useSWR, { type SWRConfiguration } from "swr";
 import { api, ApiError, type Params, type RequestOptions } from "@/lib/api";
 
+/** A view that refreshes itself must recover by itself, so it keeps trying: after 2, 4, 8, then every 15 seconds. */
+const KEEP_TRYING: SWRConfiguration["onErrorRetry"] = (_error, _key, _config, revalidate, { retryCount }) => {
+  setTimeout(() => void revalidate({ retryCount }), Math.min(15_000, 1000 * 2 ** retryCount));
+};
+
 type Options<T> = SWRConfiguration<T, ApiError> & {
   params?: Params;
   redirectToLogin?: RequestOptions["redirectToLogin"];
@@ -23,6 +28,7 @@ export function useApi<T>(path: string | null, { params, redirectToLogin, ...con
       // Retrying cannot fix a refused or missing record, only a flaky connection.
       shouldRetryOnError: (failure: ApiError) => failure.status === 0 || failure.status >= 500,
       errorRetryCount: 2,
+      ...(config.refreshInterval ? { onErrorRetry: KEEP_TRYING } : {}),
       ...config,
     },
   );

@@ -278,7 +278,7 @@ export interface AnalyticsSummary {
 }
 
 export interface Analytics {
-  range: { from: string; to: string };
+  range: { from: string; to: string; timezone: string };
   summary: AnalyticsSummary;
   previous: AnalyticsSummary;
   daily: { date: string; conversations: number; leads: number; tickets: number; handoffs: number }[];

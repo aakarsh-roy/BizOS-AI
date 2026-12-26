@@ -3,7 +3,7 @@
 import { LogOut, Menu as MenuIcon, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { BrandLogo } from "@/components/brand";
 import { ThemeMenu } from "@/components/theme-menu";
 import { Avatar } from "@/components/ui/avatar";
@@ -18,7 +18,7 @@ import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { isActive, NAV, type NavItem } from "./nav";
 import { useSession } from "./session";
-import { useWaitingCount } from "./use-waiting-count";
+import { useWaiting, WaitingAlert } from "./waiting";
 
 const WAITING = "waiting for a person";
 
@@ -134,13 +134,13 @@ function UserMenu() {
   );
 }
 
-function VerifyEmailNotice() {
+function VerifyEmailNotice({ className }: { className?: string }) {
   const { user } = useSession();
   const resend = useAction(() => api.post("/auth/resend-verification"), { success: `We sent a new link to ${user.email}` });
   if (user.email_verified) return null;
   return (
     <Notice
-      className="mb-6"
+      className={className}
       title="Confirm your email address"
       actions={
         <Button size="sm" variant="secondary" loading={resend.pending} onClick={() => void resend.run()}>
@@ -155,7 +155,9 @@ function VerifyEmailNotice() {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { workspace } = useSession();
-  const waiting = useWaitingCount();
+  const { count: waiting, arrivals, dismiss } = useWaiting();
+  // The inbox fills the window and scrolls inside its own columns.
+  const fills = usePathname() === "/inbox";
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
@@ -184,14 +186,28 @@ export function AppShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main id="main" tabIndex={-1} className="flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
-          <div className="mx-auto max-w-6xl">
-            <VerifyEmailNotice />
-            {children}
-          </div>
-        </main>
+        {fills ? (
+          <main
+            id="main"
+            tabIndex={-1}
+            className="flex h-[calc(100dvh-7rem-env(safe-area-inset-bottom))] flex-col outline-none lg:h-[calc(100dvh-3.5rem)]"
+          >
+            <VerifyEmailNotice className="m-3" />
+            <div className="min-h-0 flex-1">{children}</div>
+          </main>
+        ) : (
+          <main id="main" tabIndex={-1} className="flex-1 px-4 pt-6 pb-24 outline-none sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+            <div className="mx-auto max-w-6xl">
+              <VerifyEmailNotice className="mb-6" />
+              {children}
+            </div>
+          </main>
+        )}
       </div>
 
+      <Suspense>
+        <WaitingAlert arrivals={arrivals} onDismiss={dismiss} />
+      </Suspense>
       <BottomBar waiting={waiting} onMenu={() => setMenuOpen(true)} />
       <Sheet open={menuOpen} onOpenChange={setMenuOpen} side="left" title="Menu" bare>
         <div className="flex h-14 items-center border-b border-line px-5">
