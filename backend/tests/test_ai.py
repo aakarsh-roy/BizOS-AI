@@ -9,6 +9,7 @@ from app.ai.guard import NO_ANSWER, Facts, SafeStream, without_orders
 from app.ai.provider import LiveModel, ModelError, TextDelta, TurnEnd, set_model
 from app.core.config import get_settings
 from app.db.tenant import TenantDB
+from app.jobs.worker import drain
 from app.knowledge.words import detect_language, keywords
 from tests.conftest import answer, visit
 
@@ -148,6 +149,15 @@ async def test_a_grounded_no_is_an_answer(alice, live, reply, answered):
     live(reply)
     out = await (await visit(alice)).say("Can my 12 year old rent a bike?")
     assert out[-1]["answered"] is answered and bool([e for e in out if e["type"] == "sources"]) is answered
+
+
+async def test_a_decline_without_the_mark_still_counts(alice, live):
+    await alice.teach("Opening hours?", "We open at 9 am.")
+    live("I don’t have that information. I can forward your question to the team.")
+    out = await (await visit(alice)).say("Do you have a loyalty card? opening hours")
+    assert out[-1]["answered"] is False
+    await drain()
+    assert (await alice.get("/api/knowledge/gaps")).json()["total"] == 1
 
 
 async def test_retry_then_fallback_model(alice, live):

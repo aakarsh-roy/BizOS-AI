@@ -90,7 +90,7 @@ CASES = [
     c("no-crypto", D, "Can I pay with Bitcoin?"),
     # ── Follow-up questions ──
     c("m-deposit", M, ["How much is a mountain bike rental for one day?", "And the deposit?"], ["3,000"], "rentals"),
-    c("m-colour", M, ["Tell me about the Vega E-City", "how long does it take to charge?"], ["4 hours"], "bikes"),
+    c("m-colour", M, ["Tell me about the Vega E-City", "how long does it take to charge?"], [["4 hours", "4 h ", "four hours"]], "bikes"),
     c("m-price", M, ["Which bike is best for commuting with climbs?", "what does it cost"], ["54,999"], "bikes"),
     c("m-time", M, ["How much is wheel truing?", "How long will that take?"], [["1 working", "one working", "1 day"]], "repairs"),
     c("m-maharashtra", M, ["Do you deliver in Pune?", "What about Nagpur, elsewhere in Maharashtra?"], ["900"], "delivery"),

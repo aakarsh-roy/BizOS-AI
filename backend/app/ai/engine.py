@@ -164,7 +164,9 @@ async def run_turn(turn: Turn) -> AsyncGenerator[dict]:
 
     result.blocked, result.actions, result.handoff = safe.blocked, ctx.actions, ctx.handoff_requested
     # "No, riders must be 16" is an answer. Small models sometimes mark such a "no" as missing information.
-    declined = safe.declined and not (not _UNSURE.search(safe.output) and _attribute(safe.output, result.query, ctx.hits))
+    # The other way round, "I don't have that information" without the mark still belongs in the owner's list.
+    unsure = bool(_UNSURE.search(safe.output))
+    declined = (unsure and not safe.cited) or (safe.declined and (unsure or not _attribute(safe.output, result.query, ctx.hits)))
     if safe.blocked:
         log.info("unsupported claim held back", extra={"claims": safe.blocked[:5]})
         if not safe.cited and not ctx.actions and not _attribute(safe.output, result.query, ctx.hits):
