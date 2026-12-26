@@ -90,6 +90,9 @@ async function toError(response: Response): Promise<ApiError> {
   });
 }
 
+const unreachable = () =>
+  new ApiError({ code: "network", message: "We couldn't reach the server. Check your internet connection and try again." });
+
 let refreshing: Promise<boolean> | null = null;
 
 function lastRefresh(): number {
@@ -164,12 +167,7 @@ async function send(method: string, path: string, body: unknown, options: Reques
     } catch (error) {
       if (options.signal?.aborted) throw error;
       const timedOut = error instanceof DOMException && error.name === "TimeoutError";
-      throw new ApiError({
-        code: timedOut ? "timeout" : "network",
-        message: timedOut
-          ? "This is taking too long. Please try again."
-          : "We couldn't reach the server. Check your internet connection and try again.",
-      });
+      throw timedOut ? new ApiError({ code: "timeout", message: "This is taking too long. Please try again." }) : unreachable();
     }
   };
 
@@ -180,10 +178,7 @@ async function send(method: string, path: string, body: unknown, options: Reques
       renewed = await refreshSession();
     } catch (error) {
       if (error instanceof ApiError) throw error;
-      throw new ApiError({
-        code: "network",
-        message: "We couldn't reach the server. Check your internet connection and try again.",
-      });
+      throw unreachable();
     }
     if (renewed) {
       response = await attempt();
@@ -203,7 +198,13 @@ async function send(method: string, path: string, body: unknown, options: Reques
 async function json<T>(method: string, path: string, body: unknown, options: RequestOptions = {}): Promise<T> {
   const response = await send(method, path, body, options);
   if (response.status === 204) return undefined as T;
-  return (await response.json()) as T;
+  try {
+    return (await response.json()) as T;
+  } catch (error) {
+    if (options.signal?.aborted) throw error;
+    // The connection broke in the middle of the answer.
+    throw unreachable();
+  }
 }
 
 export const api = {

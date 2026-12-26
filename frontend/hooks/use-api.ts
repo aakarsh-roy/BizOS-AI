@@ -26,7 +26,8 @@ export function useApi<T>(path: string | null, { params, redirectToLogin, ...con
     {
       keepPreviousData: true,
       // Retrying cannot fix a refused or missing record, only a flaky connection.
-      shouldRetryOnError: (failure: ApiError) => failure.status === 0 || failure.status >= 500,
+      // "Too many requests" passes too, and without a retry a view that refreshes itself would stop for good.
+      shouldRetryOnError: (failure: ApiError) => failure.status === 0 || failure.status === 429 || failure.status >= 500,
       errorRetryCount: 2,
       ...(config.refreshInterval ? { onErrorRetry: KEEP_TRYING } : {}),
       ...config,

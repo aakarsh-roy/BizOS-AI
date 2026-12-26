@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BotPreview } from "@/components/chat/bot-preview";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,7 @@ function LookForm({ chatbot, onNext, onSaved }: { chatbot: Chatbot; onNext: () =
   const [welcome, setWelcome] = useState(chatbot.welcome_message);
   const [color, setColor] = useState(chatbot.appearance.color);
   const [checked, setChecked] = useState(false);
+  const form = useRef<HTMLDivElement>(null);
   const save = useAction(
     () =>
       api.put<ChatbotResponse>("/chatbot", {
@@ -46,7 +47,8 @@ function LookForm({ chatbot, onNext, onSaved }: { chatbot: Chatbot; onNext: () =
 
   const submit = () => {
     setChecked(true);
-    if (name.trim() && welcome.trim()) void save.run();
+    if (name.trim() && welcome.trim()) return void save.run();
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus());
   };
 
   return (
@@ -65,7 +67,7 @@ function LookForm({ chatbot, onNext, onSaved }: { chatbot: Chatbot; onNext: () =
       }
     >
       <div className="grid items-start gap-6 md:grid-cols-2 lg:gap-10">
-        <div className="grid gap-5">
+        <div ref={form} className="grid gap-5">
           <Field label="Name" hint="A person's name or your shop's name both work." error={nameError}>
             <Input value={name} maxLength={50} onChange={(event) => setName(event.target.value)} />
           </Field>

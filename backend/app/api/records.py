@@ -3,7 +3,10 @@
 import csv
 import io
 import uuid
+from collections.abc import Callable
+from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import EmailStr, Field
@@ -72,6 +75,12 @@ def csv_response(name: str, head: list[str], rows: list[list]) -> Response:
     return Response("\ufeff" + out.getvalue(), media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+async def local_time(ctx: Ctx) -> Callable[[datetime], str]:
+    """Times for a spreadsheet: a form it recognises as a date, on the clock of the business."""
+    zone = ZoneInfo((await ctx.db.workspace()).get("timezone") or "UTC")
+    return lambda t: t.astimezone(zone).strftime("%Y-%m-%d %H:%M")
+
+
 def _changes(body: Body, nullable: set[str]) -> dict:
     data = {k: v for k, v in body.model_dump(exclude_unset=True).items() if v is not None or k in nullable}
     if "assignee_id" in data:
@@ -108,11 +117,11 @@ async def list_tickets(ctx: Ctx = Depends(member()), page: Page = Depends(paging
 
 @router.get("/tickets/export.csv")
 async def export_tickets(ctx: Ctx = Depends(member()), query: dict = Depends(ticket_query)):
-    names = await people(ctx.db)
+    names, local = await people(ctx.db), await local_time(ctx)
     rows = [ticket_view(t, names) async for t in ctx.db.tickets.find(query).sort("created_at", -1).limit(20000)]
     return csv_response("tickets.csv", ["Reference", "Title", "Description", "Priority", "Status", "Assigned to", "Name", "Email", "Created"],
-                        [[t["reference"], t["title"], t["description"], t["priority"], t["status"], (t["assignee"] or {}).get("name"), t["requester"]["name"],
-                          t["requester"]["email"], t["created_at"].isoformat()] for t in rows])
+                        [[t["reference"], t["title"], t["description"], t["priority"], t["status"].replace("_", " "), (t["assignee"] or {}).get("name"), t["requester"]["name"],
+                          t["requester"]["email"], local(t["created_at"])] for t in rows])
 
 
 @router.post("/tickets", status_code=201)
@@ -165,10 +174,10 @@ async def list_leads(ctx: Ctx = Depends(member()), page: Page = Depends(paging),
 
 @router.get("/leads/export.csv")
 async def export_leads(ctx: Ctx = Depends(member()), query: dict = Depends(lead_query)):
-    names = await people(ctx.db)
+    names, local = await people(ctx.db), await local_time(ctx)
     rows = [lead_view(x, names) async for x in ctx.db.leads.find(query).sort("created_at", -1).limit(20000)]
     return csv_response("leads.csv", ["Name", "Email", "Phone", "Interested in", "Status", "Assigned to", "Source", "Created"],
-                        [[x["name"], x["email"], x["phone"], x["interest"], x["status"], (x["assignee"] or {}).get("name"), x["source"], x["created_at"].isoformat()] for x in rows])
+                        [[x["name"], x["email"], x["phone"], x["interest"], x["status"], (x["assignee"] or {}).get("name"), x["source"], local(x["created_at"])] for x in rows])
 
 
 @router.post("/leads", status_code=201)

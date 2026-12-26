@@ -7,9 +7,9 @@ import { Answer } from "@/components/chat/answer";
 import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/format";
 import { noteForTeam } from "@/lib/inbox";
+import type { Outgoing } from "@/lib/replies";
 import { cn } from "@/lib/utils";
 import type { ChatAction, Lead, Message, Ticket } from "@/types";
-import type { Outgoing } from "./use-conversation";
 
 const NEAR_END_PX = 80;
 
@@ -100,7 +100,7 @@ export function Transcript({ messages, outgoing, tickets, leads, visitor, botNam
           })}
           {outgoing.map((item) => (
             <Line key={item.key} side="right" author="You" meta={item.error ? "Not sent" : "Sending"} tone="team" faded={!item.error}>
-              <p className="whitespace-pre-wrap">{item.text}</p>
+              <p dir="auto" className="whitespace-pre-wrap">{item.text}</p>
               {item.error && (
                 <div role="alert" className="mt-2 border-t border-danger-line pt-2 text-danger">
                   <p>{item.error}</p>
@@ -233,7 +233,7 @@ function Entry({
         )
       }
     >
-      {bot ? <Answer text={message.text} sources={message.sources ?? []} /> : <p className="whitespace-pre-wrap">{message.text}</p>}
+      {bot ? <Answer text={message.text} sources={message.sources ?? []} /> : <p dir="auto" className="whitespace-pre-wrap">{message.text}</p>}
     </Line>
   );
 }

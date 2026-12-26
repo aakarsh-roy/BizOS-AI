@@ -60,6 +60,11 @@ describe("requests", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(api.get("/leads")).rejects.toMatchObject({ code: "network" });
   });
+
+  it("explains a connection that breaks in the middle of the answer", async () => {
+    mockFetch(() => new Response('{"items": [', { status: 200 }));
+    await expect(api.get("/leads")).rejects.toMatchObject({ code: "network", status: 0 });
+  });
 });
 
 describe("session renewal", () => {

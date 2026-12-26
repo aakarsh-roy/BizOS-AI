@@ -5,7 +5,8 @@ import hmac
 import io
 import json
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -182,6 +183,15 @@ async def test_csv_export_is_safe_for_spreadsheets(alice):
     await alice.post("/api/leads", json={"name": '=HYPERLINK("http://evil")', "email": "a@example.com", "phone": "+91 98765 43210"})
     r = await alice.get("/api/leads/export.csv")
     assert r.headers["content-type"].startswith("text/csv") and "'=HYPERLINK" in r.text and "+91 98765 43210" in r.text and "'+91" not in r.text
+
+
+async def test_csv_export_has_dates_a_spreadsheet_reads(alice):
+    await alice.patch("/api/workspace", json={"timezone": "Asia/Kolkata"})
+    ticket = (await alice.post("/api/tickets", json={"title": "Late order", "description": "It is late"})).json()["ticket"]
+    await alice.patch(f"/api/tickets/{ticket['id']}", json={"status": "in_progress"})
+    row = (await alice.get("/api/tickets/export.csv")).text.splitlines()[1].split(",")
+    local = datetime.fromisoformat(ticket["created_at"]).astimezone(ZoneInfo("Asia/Kolkata"))
+    assert row[-1] == local.strftime("%Y-%m-%d %H:%M") and row[4] == "in progress"
 
 
 async def test_lead_life(alice):
