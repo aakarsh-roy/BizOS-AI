@@ -32,6 +32,7 @@ export interface ChatHooks {
 const POLL_OPEN = 2500;
 /** Slower check that only feeds the unread badge while the panel is closed. */
 const POLL_CLOSED = 15_000;
+const POLL_BOT = 6000;
 const POLL_MAX = 30_000;
 /** How long an unanswered message from a previous page still counts as in progress. */
 const IN_PROGRESS = 120_000;
@@ -374,8 +375,10 @@ export class Chat {
   schedule(soon = false) {
     clearTimeout(this._pollTimer);
     const live = this.status === "waiting" || this.status === "human";
-    if (!live || this.busy || this._polling || !this.conversationId || document.hidden) return;
-    const base = this._hooks.watching() ? POLL_OPEN : POLL_CLOSED;
+    const open = this._hooks.watching();
+    // Someone from the team can also step into a chat with the assistant, so an open panel keeps looking.
+    if ((!live && !open) || this.busy || this._polling || !this.conversationId || document.hidden) return;
+    const base = !live ? POLL_BOT : open ? POLL_OPEN : POLL_CLOSED;
     const wait = soon ? 0 : Math.min(base * 2 ** this._pollFailures, Math.max(base, POLL_MAX));
     this._pollTimer = setTimeout(async () => {
       this._polling = true;

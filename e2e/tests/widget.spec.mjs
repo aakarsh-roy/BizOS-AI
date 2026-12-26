@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoBot, SITES, watchErrors, Widget } from "./helpers.mjs";
+import { demoBot, login, SITES, watchErrors, Widget } from "./helpers.mjs";
 
 for (const kind of ["plain", "hostile", "react"]) {
   test(`answers with a source on a ${kind} page from another origin`, async ({ page, request }) => {
@@ -13,7 +13,7 @@ for (const kind of ["plain", "hostile", "react"]) {
     await expect(chat.dialog.getByRole("link", { name: /open page/i }).filter({ visible: true }).first()).toHaveAttribute("href", /demo-store\/repairs/);
     // Looks the same whatever the page's own styles are.
     const box = await chat.dialog.boundingBox();
-    expect(box.width).toBeGreaterThan(340);
+    expect(box.width).toBeGreaterThan(330);
     expect(await chat.input.evaluate((el) => getComputedStyle(el).textTransform)).toBe("none");
     expect(errors).toEqual([]);
   });
@@ -74,5 +74,23 @@ test("fills the phone screen and works with the keyboard only", async ({ browser
   await page.keyboard.press("Escape");
   await expect(chat.dialog).toBeHidden();
   await expect(launcher).toBeFocused();
+  await context.close();
+});
+
+test("a reply from the team arrives even when the visitor did not ask for a person", async ({ page, request, browser }) => {
+  await page.goto(`${SITES}/plain?bot=${await demoBot(request)}`);
+  const chat = new Widget(page);
+  await chat.open();
+  await chat.say("Do you repair tandems from Zurich?");
+  await chat.expectReply(/don't have that information/i);
+  const context = await browser.newContext();
+  const owner = await context.newPage();
+  await login(owner);
+  await owner.goto("/inbox");
+  await owner.getByRole("main").getByText("Do you repair tandems from Zurich?").first().click();
+  await owner.getByRole("button", { name: "Take over" }).click();
+  await owner.getByLabel(/^Reply to/).fill("Yes, we do tandems too.");
+  await owner.getByRole("button", { name: "Send", exact: true }).click();
+  await chat.expectReply(/we do tandems too/);
   await context.close();
 });

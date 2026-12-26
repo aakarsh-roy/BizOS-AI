@@ -1,6 +1,6 @@
 import "./dom";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { afterEach, test } from "node:test";
 import { Api, ApiError, type ChatRequest, type Transport } from "../src/api";
 import { Chat } from "../src/chat";
 import { en } from "../src/i18n";
@@ -15,6 +15,9 @@ const done: StreamEvent = { type: "done", message_id: "b1", status: "bot", answe
 const delta = (text: string): StreamEvent => ({ type: "delta", text });
 
 type Turn = (on: (e: StreamEvent) => void, signal: AbortSignal) => void | Promise<void>;
+
+const started: Chat[] = [];
+afterEach(() => started.splice(0).forEach((chat) => chat.dispose()));
 
 function setup(turns: Turn[], messages: Transport["messages"] = async () => ({ messages: [], status: "bot" })) {
   const sent: ChatRequest[] = [];
@@ -41,6 +44,7 @@ function setup(turns: Turn[], messages: Transport["messages"] = async () => ({ m
     list() {}, message() {}, state() {}, event() {}, watching: () => true,
     form: (r) => forms.push(r), incoming: (m) => incoming.push(m.text),
   }, en, tab, async () => {});
+  started.push(chat);
   return { chat, sent, log, forms, incoming, tab, texts: () => chat.messages.map((m) => `${m.role}:${m.text}`) };
 }
 

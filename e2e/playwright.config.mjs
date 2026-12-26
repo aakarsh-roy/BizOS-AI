@@ -15,7 +15,17 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: { baseURL: `http://localhost:${WEB}`, screenshot: "only-on-failure", trace: process.env.CI ? "on-first-retry" : "off" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+    // Visitors arrive with every browser. Set ALL_BROWSERS=1 after "npx playwright install webkit firefox".
+    ...(process.env.ALL_BROWSERS
+      ? [
+          { name: "iphone", testMatch: "widget.spec.mjs", use: { ...devices["iPhone 15"] } },
+          { name: "safari", testMatch: "widget.spec.mjs", use: { ...devices["Desktop Safari"] } },
+          { name: "firefox", testMatch: "widget.spec.mjs", use: { ...devices["Desktop Firefox"] } },
+        ]
+      : []),
+  ],
   webServer: [
     {
       command: `${python} -m app.testing.fresh_database && ${python} -m uvicorn app.main:app --port ${API} --no-access-log`,
