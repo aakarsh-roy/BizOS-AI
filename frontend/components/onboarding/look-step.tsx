@@ -67,10 +67,10 @@ function LookForm({ chatbot, onNext, onSaved }: { chatbot: Chatbot; onNext: () =
       <div className="grid items-start gap-6 md:grid-cols-2 lg:gap-10">
         <div className="grid gap-5">
           <Field label="Name" hint="A person's name or your shop's name both work." error={nameError}>
-            <Input value={name} maxLength={60} onChange={(event) => setName(event.target.value)} />
+            <Input value={name} maxLength={50} onChange={(event) => setName(event.target.value)} />
           </Field>
           <Field label="Welcome message" error={welcomeError}>
-            <Textarea rows={3} value={welcome} maxLength={300} onChange={(event) => setWelcome(event.target.value)} />
+            <Textarea rows={3} value={welcome} maxLength={500} onChange={(event) => setWelcome(event.target.value)} />
           </Field>
           <ColorField label="Colour" value={color} onChange={setColor} />
         </div>

@@ -18,6 +18,7 @@ export interface Workspace {
   industry: string | null;
   timezone: string;
   plan: string;
+  is_demo?: boolean;
   notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; recipients: string[] };
   retention_days: number | null;
   created_at: string;
@@ -299,7 +300,31 @@ export interface Webhook {
   events: string[];
   active: boolean;
   created_at: string;
-  last_status: number | string | null;
+  /** How the most recent delivery ended. Null before the first one. */
+  last_status: "delivered" | "failed" | null;
+}
+
+export interface WebhookList {
+  items: Webhook[];
+  event_types: string[];
+}
+
+export interface WebhookDelivery {
+  id: string;
+  event: string;
+  status: "queued" | "delivered" | "failed" | "cancelled";
+  attempts: number;
+  response_status: number | null;
+  error: string | null;
+  created_at: string;
+}
+
+export interface ApiKey {
+  id: string;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
 }
 
 export interface BillingPlan {
@@ -318,6 +343,7 @@ export interface Billing {
   test_mode: boolean;
   plan: string;
   status: string;
+  cancel_at_period_end: boolean;
   renews_at: string | null;
   usage: { ai_replies: number; limit: number | null; period_start: string; period_end: string };
   plans: BillingPlan[];
@@ -331,6 +357,25 @@ export interface PrivacyVisitor {
   leads: number;
   tickets: number;
   last_seen_at: string;
+}
+
+/** One client in the operator panel. */
+export interface AdminWorkspace {
+  id: string;
+  name: string;
+  website: string | null;
+  plan: string;
+  is_demo: boolean;
+  created_at: string;
+  owner: { name: string; email: string } | null;
+  ai_replies: number;
+  estimated_cost_usd: number;
+  conversations: number;
+  last_seen_at: string | null;
+}
+
+export interface AdminWorkspaceList extends Paginated<AdminWorkspace> {
+  plans: { id: string; name: string }[];
 }
 
 export interface PublicBrand {

@@ -2,6 +2,7 @@
 
 import { Mail } from "lucide-react";
 import { useState } from "react";
+import { developerMail } from "@/components/install/developer-mail";
 import { InstallGuide } from "@/components/install/install-guide";
 import { InstallCheck } from "@/components/install/install-check";
 import { SnippetBox } from "@/components/install/snippet-box";
@@ -39,9 +40,7 @@ export function InstallStep({ onFinish }: { onFinish: () => void }) {
             action={
               <a
                 className={buttonClass({ variant: "ghost" })}
-                href={`mailto:?subject=${encodeURIComponent("Please add our chatbot to the website")}&body=${encodeURIComponent(
-                  `Hi,\n\nPlease paste this line just before </body> on every page of our website:\n\n${data.snippet}\n\nThank you!`,
-                )}`}
+                href={developerMail(data.snippet)}
               >
                 <Mail aria-hidden="true" /> Email it to my developer
               </a>

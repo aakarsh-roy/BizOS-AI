@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu as MenuIcon, Settings } from "lucide-react";
+import { Building2, LogOut, Menu as MenuIcon, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
@@ -127,6 +127,11 @@ function UserMenu() {
       <MenuItem href="/settings" icon={<Settings />}>
         Settings
       </MenuItem>
+      {user.is_superadmin && (
+        <MenuItem href="/admin" icon={<Building2 />}>
+          Clients
+        </MenuItem>
+      )}
       <MenuItem icon={<LogOut />} onSelect={() => void logout()}>
         Log out
       </MenuItem>

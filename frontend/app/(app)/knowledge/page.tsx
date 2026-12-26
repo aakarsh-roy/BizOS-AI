@@ -1,17 +1,13 @@
 import type { Metadata } from "next";
-import { Card } from "@/components/ui/card";
-import { PageHeader } from "@/components/ui/page-header";
-import { SkeletonRows } from "@/components/ui/states";
+import { Suspense } from "react";
+import { KnowledgePage } from "@/components/knowledge/knowledge-page";
 
 export const metadata: Metadata = { title: "Knowledge" };
 
-export default function KnowledgePage() {
+export default function Page() {
   return (
-    <>
-      <PageHeader title="Knowledge" description="The pages, files and answers your chatbot learns from." />
-      <Card>
-        <SkeletonRows />
-      </Card>
-    </>
+    <Suspense>
+      <KnowledgePage />
+    </Suspense>
   );
 }
