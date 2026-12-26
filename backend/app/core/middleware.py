@@ -16,6 +16,7 @@ from app.core.logging import get_logger, request_id_var
 
 log = get_logger("api.access")
 _VALID_ID = re.compile(r"^[A-Za-z0-9_-]{8,64}$")
+_SECRET_PATH = re.compile(r"^(/api/auth/invite/).+")  # this link signs someone up, so it must not be in the logs
 UNSAFE = {"POST", "PUT", "PATCH", "DELETE"}
 MAX_JSON_BYTES = 256 * 1024
 MAX_UPLOAD_BYTES = 11 * 1024 * 1024
@@ -39,6 +40,7 @@ class PlatformMiddleware:
 
         headers = Headers(scope=scope)
         path, method = scope["path"], scope["method"]
+        log_path = _SECRET_PATH.sub(r"\1***", path)
         incoming = headers.get("x-request-id", "")
         request_id = incoming if _VALID_ID.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(request_id)
@@ -91,7 +93,7 @@ class PlatformMiddleware:
             if not sent:
                 await error_response(413, "too_large", "This file or message is too large.")(scope, receive, send_wrapper)
         except Exception:
-            log.exception("unhandled error", extra={"path": path, "method": method})
+            log.exception("unhandled error", extra={"path": log_path, "method": method})
             from app.core.observability import capture_exception
             capture_exception()
             if not sent:
@@ -99,7 +101,7 @@ class PlatformMiddleware:
                 await resp(scope, receive, send_wrapper)
         finally:
             if not path.startswith("/api/health"):
-                log.info("request", extra={"method": method, "path": path, "status": status,
+                log.info("request", extra={"method": method, "path": log_path, "status": status,
                                            "duration_ms": round((time.perf_counter() - started) * 1000, 1)})
             request_id_var.reset(token)
 

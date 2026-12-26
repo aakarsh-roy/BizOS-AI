@@ -165,3 +165,10 @@ async def test_error_tracking_sends_no_personal_data(client, monkeypatch):
     finally:
         sentry_sdk.get_client().close()
         sentry_sdk.get_global_scope().set_client(None)
+
+
+async def test_invitation_links_are_not_logged(client, monkeypatch):
+    lines = []
+    monkeypatch.setattr("app.core.middleware.log.info", lambda msg, extra=None: lines.append(extra))
+    await client.get("/api/auth/invite/this-is-a-one-time-secret")
+    assert lines and "one-time" not in str(lines) and lines[0]["path"] == "/api/auth/invite/***"
