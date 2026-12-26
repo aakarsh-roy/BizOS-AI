@@ -5,6 +5,7 @@ import { createContext, use, useCallback, useEffect, useMemo, type ReactNode } f
 import { useSWRConfig } from "swr";
 import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
+import { signedIn } from "@/lib/signed-in";
 import { can, type Permission } from "@/lib/permissions";
 import type { Session, User, Workspace } from "@/types";
 import { ErrorState } from "@/components/ui/states";
@@ -32,6 +33,7 @@ export function useLogout() {
   const { mutate } = useSWRConfig();
   return useCallback(async () => {
     await api.post("/auth/logout").catch(() => undefined);
+    signedIn.set(false);
     // The next person on this computer must not see cached data.
     await mutate(() => true, undefined, { revalidate: false });
     router.replace("/login");
@@ -45,8 +47,9 @@ export function SessionProvider({ fallback, children }: { fallback: ReactNode; c
   const needsWorkspace = data !== undefined && data.workspace === null;
 
   useEffect(() => {
+    if (data) signedIn.set(true);
     if (needsWorkspace) router.replace("/onboarding");
-  }, [needsWorkspace, router]);
+  }, [data, needsWorkspace, router]);
 
   const value = useMemo<SessionContextValue | null>(() => {
     if (!data?.workspace) return null;

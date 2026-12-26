@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, PasswordInput } from "@/components/ui/input";
 import { Notice } from "@/components/ui/notice";
+import { signedIn } from "@/lib/signed-in";
 import { useForm } from "@/hooks/use-form";
 import { api } from "@/lib/api";
 import { safeNext } from "@/lib/navigation";
@@ -24,11 +25,11 @@ export function LoginForm({ next, notice, signupEnabled }: LoginFormProps) {
 
   // Someone who is still logged in goes straight to their workspace.
   useEffect(() => {
-    if (notice) return;
+    if (notice || !signedIn.get()) return;
     api
       .get<Session>("/auth/me", { redirectToLogin: false })
       .then(({ workspace }) => router.replace(workspace ? safeNext(next) : "/onboarding"))
-      .catch(() => undefined);
+      .catch(() => signedIn.set(false));
   }, [next, notice, router]);
 
   const form = useForm({
