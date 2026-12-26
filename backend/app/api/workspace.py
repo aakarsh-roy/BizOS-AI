@@ -126,7 +126,8 @@ async def delete_workspace(body: ConfirmDelete, ctx: Ctx = Depends(member("owner
     workspace = await ctx.db.workspace()
     if body.confirm_name.strip() != workspace["name"].strip():
         raise ApiError("Type the workspace name exactly to delete it.", code="invalid_input", status=422, fields={"confirm_name": "Does not match."})
-    if (workspace.get("billing") or {}).get("status") == "active":
+    billing = workspace.get("billing") or {}
+    if billing.get("status") in ("active", "past_due") and not billing.get("cancel_at_period_end"):  # it would go on being charged
         raise Conflict("Cancel your paid plan first, then delete the workspace.")
     await ctx.db.destroy()
     return {"ok": True}

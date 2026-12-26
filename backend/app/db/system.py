@@ -124,6 +124,10 @@ async def first_billing_event(event_id: str) -> bool:
         return False
 
 
+async def forget_billing_event(event_id: str) -> None:
+    await get_database().billing_events.delete_one({"_id": event_id})
+
+
 async def demo_workspace_id() -> str | None:
     company = await get_database().companies.find_one({"is_demo": True}, {"_id": 1})
     return str(company["_id"]) if company else None

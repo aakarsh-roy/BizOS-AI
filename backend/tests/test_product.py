@@ -452,3 +452,44 @@ async def test_website_with_an_impossible_port(alice):
     await alice.put("/api/chatbot", json={"allowed_origins": ["https://shop.example"]})
     r = await new_client(headers={"Origin": "https://shop.example:99999"}).post("/api/widget/session", json={"bot_id": await alice.bot_id()})
     assert r.status_code == 403
+
+
+# ── Billing events that arrive late, twice or out of order ─────────────────
+def paid(ws, sub="late_1", status="active", plan="growth", **kw) -> billing.BillingEvent:
+    return billing.BillingEvent(f"evt-{time.monotonic_ns()}", ws, f"{sub}-{ws}", status, plan, **kw)
+
+
+async def test_payment_event_counts_after_a_failure(alice, monkeypatch):
+    event, real = paid(alice.workspace_id), TenantDB.update_workspace
+
+    async def broken(*_):
+        raise RuntimeError("database is away")
+    monkeypatch.setattr(TenantDB, "update_workspace", broken)
+    with pytest.raises(RuntimeError):
+        await billing.apply_event(event)
+    monkeypatch.setattr(TenantDB, "update_workspace", real)
+    await billing.apply_event(event)
+    assert (await TenantDB(alice.workspace_id).workspace())["plan"] == "growth"
+
+
+async def test_payment_events_out_of_order(alice):
+    ws, state = alice.workspace_id, TenantDB(alice.workspace_id).workspace
+    await billing.apply_event(paid(ws))
+    await billing.apply_event(paid(ws, ends=True))
+    assert (await state())["billing"]["cancel_at_period_end"] is True
+    await billing.apply_event(paid(ws, "late_2", plan="starter", ends=False))
+    for late in (paid(ws, ends=True), paid(ws, status="past_due"), paid(ws, status="cancelled")):
+        await billing.apply_event(late)
+        assert (await state())["plan"] == "starter" and (await state())["billing"]["subscription_id"] == f"late_2-{ws}"
+    await billing.apply_event(paid(ws, "late_2", status="cancelled"))
+    await billing.apply_event(paid(ws, "late_2", plan="starter"))
+    assert (await state())["plan"] == "free"
+    await billing.apply_event(paid("f" * 24))  # a deleted workspace: noted, not an error
+
+
+async def test_workspace_with_a_running_subscription_cannot_be_deleted(alice):
+    db, body = TenantDB(alice.workspace_id), {"confirm_name": "Alice Bakery"}
+    await db.update_workspace({"$set": {"billing": {"subscription_id": "s", "status": "past_due"}}})
+    assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 409
+    await db.update_workspace({"$set": {"billing.cancel_at_period_end": True}})
+    assert (await alice.http.request("DELETE", "/api/workspace", json=body)).status_code == 200
