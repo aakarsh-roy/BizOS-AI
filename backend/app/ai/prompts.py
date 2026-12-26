@@ -5,6 +5,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.ai.guard import NO_ANSWER
 from app.knowledge.retrieve import Hit
+from app.knowledge.words import detect_language
 
 TONES = {
     "friendly": "Warm and natural, like a helpful person at the counter.",
@@ -29,7 +30,7 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
         "An answer with facts always has at least one such number. Never cite a number that was not given.",
         f"- If the passages do not contain the answer, start your reply with {NO_ANSWER} and then say in one or two sentences that you "
         "do not have that information" + (", and offer to pass the question to the team." if len(tools) > 1 else "."),
-        "- Include the conditions that matter to the visitor: price, time limits, distance, exceptions.",
+        "- Include what the visitor needs to decide: the price if the passages give one, time limits, distance, exceptions.",
         "- A \"no\" or a limit found in the passages (closed that day, not accepted, minimum age, not delivered there) is an answer: "
         f"give it with its number and without {NO_ANSWER}.",
         "- If the passages answer only a part, answer that part, say what is missing, and do not guess the rest.",
@@ -69,12 +70,15 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
     return "\n".join(lines)
 
 
+_REPLY_IN = {"hi": "\n\nWrite the reply in Hindi, in Devanagari script.", "hinglish": "\n\nWrite the reply in Hindi with Latin letters, the way the visitor writes."}
+
+
 def user_prompt(message: str, hits: list[Hit]) -> str:
     if not hits:
         block = "(No passage matches this message.)"
     else:
         block = "\n\n".join(f"[{i}] " + _defuse(f"{h.title}{' > ' + h.heading if h.heading else ''}\n{h.text}") for i, h in enumerate(hits, 1))
-    return f"<passages>\n{block}\n</passages>\n\n<visitor_message>\n{_defuse(message)}\n</visitor_message>"
+    return f"<passages>\n{block}\n</passages>\n\n<visitor_message>\n{_defuse(message)}\n</visitor_message>{_REPLY_IN.get(detect_language(message), '')}"
 
 
 def _defuse(text: str) -> str:
