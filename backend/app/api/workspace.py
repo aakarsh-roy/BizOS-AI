@@ -41,6 +41,7 @@ class Notifications(Body):
     on_lead: bool = True
     on_ticket: bool = True
     on_handoff: bool = True
+    weekly: bool = True
     recipients: list[EmailStr] = Field(default_factory=list, max_length=10)
 
 

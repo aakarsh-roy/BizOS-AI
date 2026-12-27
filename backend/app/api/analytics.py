@@ -4,12 +4,12 @@ from zoneinfo import ZoneInfo
 from fastapi import APIRouter, Depends, Query
 
 from app.api.deps import Ctx, member
-from app.api.inbox import day_range
 from app.api.records import csv_response
 from app.core.errors import ApiError
 from app.knowledge.words import keywords
 from app.services import usage
 from app.services.plans import plan_of
+from app.services.reports import day_range, summary
 
 router = APIRouter(prefix="/analytics", tags=["analytics"])
 MAX_DAYS = 366
@@ -22,28 +22,6 @@ async def _range(ctx: Ctx, start: date | None, end: date | None) -> tuple[date, 
     if start.year < 2020 or end.year > 2100 or start > end or (end - start).days >= MAX_DAYS:
         raise ApiError("Choose a start date before the end date, at most one year apart.", code="invalid_input", status=422, fields={"from": "Check the dates."})
     return start, end, tz
-
-
-def _rate(part: int, whole: int) -> float | None:
-    return round(part / whole, 4) if whole else None
-
-
-async def _summary(ctx: Ctx, span: dict) -> dict:
-    """Solved by the assistant = it replied, nobody had to step in, no ticket was opened and its last answer was not "I don't know"."""
-    match = {"$match": {"created_at": span, "channel": {"$ne": "test"}}}
-    yes = lambda cond: {"$sum": {"$cond": [cond, 1, 0]}}  # noqa: E731
-    conv = (await ctx.db.conversations.aggregate([match, {"$group": {
-        "_id": None, "n": {"$sum": 1}, "messages": {"$sum": "$message_count"}, "handoffs": yes({"$eq": ["$handoff", True]}),
-        "engaged": yes({"$gt": ["$bot_replies", 0]}),
-        "solved": yes({"$and": [{"$gt": ["$bot_replies", 0]}, {"$ne": ["$handoff", True]}, {"$ne": ["$has_ticket", True]}, {"$ne": ["$last_answered", False]}]})}}]) or [{}])[0]
-    msg = (await ctx.db.messages.aggregate([{"$match": {"created_at": span, "channel": {"$ne": "test"}, "role": "bot"}}, {"$group": {
-        "_id": None, "yes": yes({"$eq": ["$answered", True]}), "no": yes({"$eq": ["$answered", False]}),
-        "up": yes({"$eq": ["$feedback", "up"]}), "down": yes({"$eq": ["$feedback", "down"]})}}]) or [{}])[0]
-    n = conv.get("n", 0)
-    return {"conversations": n, "messages": conv.get("messages", 0), "resolution_rate": _rate(conv.get("solved", 0), conv.get("engaged", 0)),
-            "handoff_rate": _rate(conv.get("handoffs", 0), n), "answer_rate": _rate(msg.get("yes", 0), msg.get("yes", 0) + msg.get("no", 0)),
-            "leads": await ctx.db.leads.count({"created_at": span}), "tickets": await ctx.db.tickets.count({"created_at": span}),
-            "feedback_up": msg.get("up", 0), "feedback_down": msg.get("down", 0), "avg_messages": round(conv.get("messages", 0) / n, 1) if n else None}
 
 
 async def _daily(ctx: Ctx, start: date, end: date, span: dict, tz: str) -> list[dict]:
@@ -90,7 +68,7 @@ async def analytics(ctx: Ctx = Depends(member()), start: date | None = Query(Non
         "_id": {"d": {"$isoDayOfWeek": {"date": "$created_at", "timezone": tz}}, "h": {"$hour": {"date": "$created_at", "timezone": tz}}}, "n": {"$sum": 1}}}])
     manager = ctx.role != "agent"  # cost is the business's matter
     used, workspace = await usage.current(ctx.db), await ctx.db.workspace()
-    return {"range": {"from": start.isoformat(), "to": end.isoformat(), "timezone": tz}, "summary": await _summary(ctx, span), "previous": await _summary(ctx, before),
+    return {"range": {"from": start.isoformat(), "to": end.isoformat(), "timezone": tz}, "summary": await summary(ctx.db, span), "previous": await summary(ctx.db, before),
             "daily": await _daily(ctx, start, end, span, tz), "busy_hours": [{"weekday": r["_id"]["d"] - 1, "hour": r["_id"]["h"], "count": r["n"]} for r in busy],
             "top_questions": await _top_questions(ctx, span),
             "usage": {"ai_replies": used.get("ai_replies", 0), "limit": plan_of(workspace).ai_replies or None, "input_tokens": used.get("input_tokens", 0) if manager else None,

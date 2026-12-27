@@ -210,7 +210,7 @@ async def seed(reset: bool = False, history: bool = True, password: str | None =
         await system.update_user(u["_id"], {"password_hash": await hash_password(password)})
     db = await create_workspace(owner)
     # Demo addresses do not exist, so nothing is emailed for this workspace.
-    await db.update_workspace({"$set": {"notifications": {"on_lead": False, "on_ticket": False, "on_handoff": False, "recipients": []}}})
+    await db.update_workspace({"$set": {"notifications": {"on_lead": False, "on_ticket": False, "on_handoff": False, "weekly": False, "recipients": []}}})
     await system.update_user(agent["_id"], {"company_id": db.workspace_id, "role": "agent", "joined_at": now()})
     await add_knowledge(db)
     if history:

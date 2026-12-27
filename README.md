@@ -17,7 +17,7 @@ An AI chatbot for small and mid-size businesses. The owner enters a web address,
 - **Inbox, leads and tickets** with status, assignee, notes, search and export.
 - **Unanswered questions**, grouped, with one-click "Add an answer".
 - **Analytics** the owner understands: solved by the chatbot, busy hours, top questions.
-- **Team** with owner, admin and agent roles, activity log, email notifications, signed webhooks, a small REST API.
+- **Team** with owner, admin and agent roles, activity log, email notifications, a weekly summary, signed webhooks, a small REST API.
 - **White label:** name, logo, colours, domain and "powered by" text by configuration.
 - **Privacy:** consent, export and deletion per visitor, automatic deletion after a chosen time.
 - **Billing** through Stripe or Razorpay, or switched off for a single client.

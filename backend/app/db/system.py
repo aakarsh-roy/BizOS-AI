@@ -238,6 +238,19 @@ async def due_resyncs(limit: int = 50) -> list[dict]:
         {"_id": 1, "company_id": 1}).limit(limit).to_list()
 
 
+async def workspaces_for_weekly_email() -> list[dict]:
+    """Candidates: switched on, and not sent within the last six days."""
+    recent = (now() - timedelta(days=6)).date().isoformat()
+    return await get_database().companies.find(
+        {"notifications.weekly": {"$ne": False}, "$or": [{"weekly_email_for": {"$exists": False}}, {"weekly_email_for": {"$lt": recent}}]}, {"_id": 1, "timezone": 1}).to_list()
+
+
+async def mark_weekly_email(workspace_id: str, monday: str) -> bool:
+    """True for exactly one caller per workspace and week."""
+    result = await get_database().companies.update_one({"_id": ObjectId(workspace_id), "weekly_email_for": {"$ne": monday}}, {"$set": {"weekly_email_for": monday}})
+    return result.modified_count == 1
+
+
 async def all_source_ids() -> list[tuple[str, str]]:
     return [(str(d["_id"]), d["company_id"]) async for d in get_database().documents.find({"status": {"$ne": "failed"}}, {"company_id": 1})]
 

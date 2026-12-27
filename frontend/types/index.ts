@@ -22,7 +22,7 @@ export interface Workspace {
   plan: string;
   plan_features: PlanFeature[];
   is_demo?: boolean;
-  notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; recipients: string[] };
+  notifications: { on_lead: boolean; on_ticket: boolean; on_handoff: boolean; weekly: boolean; recipients: string[] };
   retention_days: number | null;
   created_at: string;
 }

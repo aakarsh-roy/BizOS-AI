@@ -9,7 +9,7 @@ The first release meant for paying clients. It replaces the beta.
 - Leads and tickets with status, assignee, notes, search and export
 - Unanswered questions with one-click answers, written answers, scheduled website refresh
 - Analytics with solved rate, handoff rate, busy hours, top questions, feedback and cost
-- Email notifications, signed webhooks, REST API with keys, operator panel
+- Weekly summary email, email notifications, signed webhooks, REST API with keys, operator panel
 - Plans and billing through Stripe or Razorpay, or switched off
 - White label by configuration; visitor data export, deletion, consent and retention
 - Containers, one configuration file, backups, CI, an answer-quality suite and an example shop

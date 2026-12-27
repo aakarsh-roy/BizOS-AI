@@ -584,3 +584,41 @@ def test_giving_up_on_a_payment_ends_the_plan(monkeypatch, provider):
         body = json.dumps({"event": "subscription.halted", "created_at": 1, "payload": {"subscription": {"entity": {"id": "s", "notes": {}}}}}).encode()
         event = billing.Razorpay().parse_webhook(body, {"x-razorpay-signature": hmac.new(b"w", body, hashlib.sha256).hexdigest()})
     assert event.status == "cancelled"
+
+
+async def test_weekly_email(alice, monkeypatch):
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    from app.services import reports
+    await alice.teach("Opening hours?", "We open at 9 am.")
+    v = await visit(alice)
+    await v.say("opening hours?")
+    await v.say("Do you sell kites?")
+    await drain()
+    db, zone = TenantDB(alice.workspace_id), ZoneInfo("Asia/Kolkata")
+    monday = datetime(2026, 12, 28, 9, 5, tzinfo=zone)
+    for name in ("conversations", "messages", "gaps"):
+        await getattr(db, name).update_many({}, {"$set": {"created_at": monday - timedelta(days=2), "last_asked_at": monday - timedelta(days=2)}})
+    await get_database().companies.update_many({"name": {"$ne": "Alice Bakery"}}, {"$set": {"weekly_email_for": "2999-01-01"}})
+
+    clock = {"now": monday - timedelta(minutes=10)}
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock["now"].astimezone(tz)
+    monkeypatch.setattr(reports, "datetime", Clock)
+    mails = lambda: system.recent_emails(alice.email)  # noqa: E731
+    for moment, expected in ((clock["now"], 0), (monday, 1), (monday + timedelta(hours=3), 1)):
+        clock["now"] = moment
+        await reports.schedule_weekly_emails()
+        await drain()
+        assert len([m for m in await mails() if m["subject"].startswith("Your week")]) == expected, moment
+    mail = next(m for m in await mails() if m["subject"].startswith("Your week"))
+    assert mail["subject"] == "Your week: 1 conversation" and "21 December to 27 December" in mail["text"] and "- Do you sell kites?" in mail["text"]
+    assert "/knowledge?tab=gaps" in mail["text"]
+    assert await reports.send_weekly_email(db, "2026-12-14") is False, "a week without visitors is skipped"
+    await alice.patch("/api/workspace", json={"notifications": {"weekly": False}})
+    await get_database().companies.update_one({"name": "Alice Bakery"}, {"$unset": {"weekly_email_for": ""}})
+    assert alice.workspace_id not in [str(w["_id"]) for w in await system.workspaces_for_weekly_email()]

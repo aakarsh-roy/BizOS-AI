@@ -82,7 +82,7 @@ def workspace_view(w: dict) -> dict:
     prefs = w.get("notifications") or {}
     return {"id": str(w["_id"]), "name": w["name"], "website": w.get("website"), "industry": w.get("industry"), "timezone": w.get("timezone") or "Asia/Kolkata",
             "plan": plan_of(w).id, "plan_features": [f for f in ("resync", "integrations", "hide_brand") if getattr(plan_of(w), f)], "retention_days": w.get("retention_days"), "is_demo": bool(w.get("is_demo")),
-            "notifications": {"on_lead": prefs.get("on_lead", True), "on_ticket": prefs.get("on_ticket", True), "on_handoff": prefs.get("on_handoff", True),
+            "notifications": {"on_lead": prefs.get("on_lead", True), "on_ticket": prefs.get("on_ticket", True), "on_handoff": prefs.get("on_handoff", True), "weekly": prefs.get("weekly", True),
                               "recipients": prefs.get("recipients") or []}, "created_at": w["created_at"]}
 
 

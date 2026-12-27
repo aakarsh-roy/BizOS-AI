@@ -1,6 +1,5 @@
-from datetime import date, datetime, time, timedelta
+from datetime import date
 from typing import Literal
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import StreamingResponse
@@ -16,6 +15,7 @@ from app.services.chat import add_message, message_view, messages_after, open_co
 from app.services.events import emit
 from app.services.privacy import delete_conversations
 from app.services.records import check_assignee, lead_view, people, person, ticket_view
+from app.services.reports import day_range
 
 router = APIRouter(tags=["conversations"])
 SSE_HEADERS = {"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"}
@@ -39,16 +39,6 @@ def conv_view(c: dict, names: dict[str, str]) -> dict:
             "visitor": {"id": c.get("visitor_id"), "name": c.get("visitor_name"), "email": c.get("visitor_email")}, "assignee": person(c.get("assignee_id"), names),
             "last_message": c.get("last_message", ""), "message_count": c.get("message_count", 0), "unread": bool(c.get("unread")), "page_url": c.get("page_url"),
             "created_at": c["created_at"], "updated_at": c["updated_at"]}
-
-
-def day_range(start: date | None, end: date | None, tz: str) -> dict:
-    zone = ZoneInfo(tz)
-    out = {}
-    if start:
-        out["$gte"] = datetime.combine(start, time.min, zone)
-    if end:
-        out["$lt"] = datetime.combine(end + timedelta(days=1), time.min, zone)
-    return out
 
 
 def assignee_filter(value: str | None, ctx: Ctx, key: str) -> dict:

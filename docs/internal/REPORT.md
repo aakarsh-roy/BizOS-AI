@@ -32,7 +32,7 @@ See `CHANGELOG.md`. Merge commits on `master`:
 | Item | Result | Evidence |
 |---|---|---|
 | Fresh clone to running, seeded app in under 10 minutes | Done: about 95 seconds with base images present | Clone, `init-env.sh`, `docker compose up --build`, seed, 6 pages answered 200 |
-| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 429 backend, 70 frontend, 38 widget, 14 E2E (38 with all browsers in CI) |
+| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 430 backend, 70 frontend, 38 widget, 14 E2E (38 with all browsers in CI) |
 | E2E of the full journey | Done | `e2e/tests/journey.spec.mjs`, 16 seconds |
 | Isolation tests on every endpoint | Done | `backend/tests/test_isolation.py`. A route without an entry fails. Removing the filter on purpose failed 36 tests |
 | No high or critical vulnerabilities, no secrets | Done, one accepted | npm: 0. Python: 1 without a fix, in an unused module. gitleaks: none |
@@ -71,5 +71,5 @@ Sign in at http://localhost:3000/login with `demo@example.com`. The shop is at h
 1. **WhatsApp channel.** Indian shops live there, and the inbox and engine are ready for a second channel.
 2. **Two-factor sign-in.** The first question of any larger client.
 3. **Suggested answers for agents** in the inbox, from the same knowledge. Cheap to add, saves time daily.
-4. **Weekly email to the owner:** solved, leads, top unanswered questions with a button to answer. Keeps clients paying.
+4. **Split opening hours and holidays**, for clinics and shops that close at midday.
 5. **Dashboard in Hindi**, then other languages. The widget already has the pattern.
