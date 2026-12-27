@@ -166,7 +166,7 @@ async def reply_stream(db: TenantDB, bot: dict, conv: dict, message: str, *, cli
                                       {"role": 1, "text": 1}).sort("created_at", -1).limit(12).to_list()
         history = [{"role": r["role"], "text": r["text"]} for r in reversed(rows) if r.get("text")]
         tools = allowed_tools(bot["actions"])
-        ctx = ToolContext(db=db, conversation_id=conv_id, visitor_id=conv["visitor_id"], channel=conv["channel"], allowed=tools, test=test,
+        ctx = ToolContext(db=db, conversation_id=conv_id, visitor_id=conv["visitor_id"], channel=conv["channel"], allowed=tools, test=test, message=message,
                           visitor_text="\n".join([*(h["text"] for h in history if h["role"] == "visitor"), message]))
         turn = Turn(ctx=ctx, bot=bot, business=workspace["name"], timezone=workspace.get("timezone") or "UTC", history=history, message=message,
                     away=away_message(bot, workspace.get("timezone") or "UTC"))
