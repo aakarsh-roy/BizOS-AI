@@ -154,6 +154,20 @@ async def test_handoff_button_and_away_message(alice):
     assert (await v.http.post("/api/widget/handoff", json={"conversation_id": v.conversation_id})).status_code == 403
 
 
+async def test_waiting_people_come_first_on_every_page(alice):
+    waiting = []
+    for i in range(5):
+        v = await visit(alice)
+        await v.say("I want to talk to a real person" if i in (0, 2) else f"hello {i}")
+        waiting += [v.conversation_id] if i in (0, 2) else []
+    seen = []
+    for page in (1, 2, 3):
+        r = (await alice.get("/api/conversations", params={"page": page, "page_size": 2})).json()
+        assert r["total"] == 5
+        seen += [c["id"] for c in r["items"]]
+    assert seen[:2] == waiting[::-1] and len(set(seen)) == 5
+
+
 async def test_inbox_search_and_filters(alice):
     for text in ("hello from Nagpur", "hello from Surat"):
         await (await visit(alice)).say(text)

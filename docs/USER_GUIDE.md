@@ -10,7 +10,7 @@ The orange mark always means one thing: **someone is waiting for a person**.
 
 ## Every day: the Inbox
 
-1. Open **Inbox** and press **Needs a person** to see who is waiting. The newest chats are at the top.
+1. Open **Inbox**. People who are waiting are at the top, then the newest chats. **Needs a person** shows only those who wait.
 2. Open a chat. You see everything that was said, and who the visitor is and which page they came from. On a small screen, press *Visitor details* for that.
 3. Press **Take over** and write. The visitor sees your name and your reply within a few seconds. The chatbot stays quiet while you are in the chat.
 4. When you are done, choose **Hand back to the chatbot** or **Close chat**. If the visitor writes again later, the chatbot answers.

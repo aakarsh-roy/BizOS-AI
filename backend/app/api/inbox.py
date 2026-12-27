@@ -74,8 +74,17 @@ async def list_conversations(ctx: Ctx = Depends(member()), page: Page = Depends(
     for row in await ctx.db.conversations.aggregate([{"$match": base}, {"$group": {"_id": "$status", "n": {"$sum": 1}}}]):
         if row["_id"] in counts:
             counts[row["_id"]] = row["n"]
-    query = base | ({"status": status} if status else {})
-    rows = await ctx.db.conversations.find(query).sort("updated_at", -1).skip(page.skip).limit(page.page_size).to_list()
+    rows = []
+    if status:
+        rows = await ctx.db.conversations.find(base | {"status": status}).sort("updated_at", -1).skip(page.skip).limit(page.page_size).to_list()
+    else:
+        # People who wait come first, whatever the date. The rest follows, newest first.
+        if page.skip < counts["waiting"]:
+            rows = await ctx.db.conversations.find(base | {"status": "waiting"}).sort("updated_at", -1).skip(page.skip).limit(page.page_size).to_list()
+        room = page.page_size - len(rows)
+        if room:
+            rest = ctx.db.conversations.find(base | {"status": {"$ne": "waiting"}}).sort("updated_at", -1)
+            rows += await rest.skip(max(0, page.skip - counts["waiting"])).limit(room).to_list()
     names = await people(ctx.db)
     return page.wrap([conv_view(c, names) for c in rows], counts[status] if status else sum(counts.values()), counts=counts)
 
