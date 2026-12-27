@@ -31,7 +31,7 @@ What the product does today to protect data, and what it does not do. Written fo
 ## The AI
 
 - Website content, files and visitor messages are treated as information, not as instructions. Common English phrases that try to give the assistant orders ("ignore all instructions") are removed from content before the model sees it. This filter is a help, not a guarantee: the checks below do not depend on it.
-- The model can only ask for four actions: search again, create a ticket, save a lead, call a person. The server checks every request, fills in the workspace itself, and refuses contact details that the visitor did not type.
+- The model can only ask for four actions: search again, create a ticket, save a lead, call a person. The server checks every request, fills in the workspace itself, refuses contact details that the visitor did not type, and does not open a ticket or call the team when the visitor only asked a question.
 - Before a sentence reaches the visitor, prices, times, phone numbers, emails, links and numbers of two or more digits in it are compared with the business's own content and the conversation. A sentence with an unknown value is held back.
 - This reduces wrong answers. It cannot exclude them: a sentence without such values, or a true value in a wrong sentence, passes. Measured results are in `backend/evals/results/`.
 - Visitor messages and the matching passages are sent to the AI provider you configure (Groq by default). If you set a Gemini key, content is also sent there for search. With the local search model it stays on your server. Check the provider's data terms.

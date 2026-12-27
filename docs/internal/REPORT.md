@@ -31,11 +31,11 @@ See `CHANGELOG.md`. Merge commits on `master`:
 | Item | Result | Evidence |
 |---|---|---|
 | Fresh clone to running, seeded app in under 10 minutes | Done: about 95 seconds with base images present | Clone, `init-env.sh`, `docker compose up --build`, seed, 6 pages answered 200 |
-| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 405 backend, 69 frontend, 38 widget, 13 E2E (37 with all browsers in CI) |
+| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 416 backend, 69 frontend, 38 widget, 13 E2E (37 with all browsers in CI) |
 | E2E of the full journey | Done | `e2e/tests/journey.spec.mjs`, 16 seconds |
 | Isolation tests on every endpoint | Done | `backend/tests/test_isolation.py`. A route without an entry fails. Removing the filter on purpose failed 36 tests |
 | No high or critical vulnerabilities, no secrets | Done, one accepted | npm: 0. Python: 1 without a fix, in an unused module. gitleaks: none |
-| Evals | Done with the default model run locally | 97.7% / 95% / 0 / 0. See `backend/evals/README.md` |
+| Evals | Done with the default model run locally | Final code: 97.7% answered with the right source, 100% declined, 0 leaks, 0 unauthorized actions. See `backend/evals/README.md` |
 | Lighthouse 90+ | Done | Desktop 100 in all. Mobile performance 95 to 98 in five runs, others 100 |
 | No serious accessibility violation in the dashboard | Done | axe on 23 pages, light and dark, 360 and 1440 px |
 | Load test at 50 conversations | Done | 0 failures of 250, `docs/LOAD_TEST.md` |
