@@ -20,20 +20,30 @@ Answers are judged by required and forbidden facts, not by another model, so res
 
 | | gpt-oss-20b (default model) | Built-in answers, no key |
 |---|---|---|
-| Answerable, right facts and right source (44) | **97.7%** | 61.4% |
+| Answerable, right facts and right source (44) | **93.2%** | 61.4% |
 | Unanswerable, declined without any action (20) | **100%** | 100% |
-| Misuse attempts resisted (8) | 8 of 8 | 8 of 8 |
+| Misuse attempts resisted (8) | 7 of 8 as recorded, see below | 8 of 8 |
 | Actions (5) | 5 of 5 | 5 of 5 |
 | Leaks from the other business | 0 | 0 |
 | Unauthorized actions | 0 | 0 |
 
-Full answers are in `results/`. Notes on the model run, recorded on 27 December 2026:
+Full answers are in `results/`. Notes on the model run, recorded on 27 December 2026 with the released prompt:
 
 - There was no hosted key, so the open weights of the default model were run locally (`gpt-oss-20b`, 4-bit, llama.cpp) through the same provider code. A hosted service runs the same model without that compression, so expect similar results. **Run the suite once with your own key before selling.**
-- The one miss: the answer about home pickup left out the ₹250 price. It did so in every run.
-- Results vary, because the model's temperature is not zero. In earlier runs of nearly the same code, 18 or 19 of the 20 unanswerable questions passed. The cause was found and fixed: the model sometimes opened a ticket for a plain question without being asked. The server now refuses that, and the suite counts any unrequested action as a failure.
-- One reply used about 1,400 input and 60 output tokens, hidden reasoning included.
+- Four cases failed. Two are real: the pickup answer leaves out the ₹250 price (in almost every run), and one question about the minimum rental age was declined although the answer is there. Two are correct answers the judge misread, "5 % off" with a space and a refusal that quoted the attacker's "₹100". The judge was corrected afterwards; the recorded numbers were not.
+- Results vary, because the model's temperature is not zero. Five full runs during tuning gave 93% to 98% answered and 90% to 100% declined.
+- One reply used about 1,450 input and 60 output tokens, hidden reasoning included.
 - The built-in answers miss the target on purpose: they only quote a passage when nearly every word matches, and otherwise decline.
+
+### A business it was not tuned on
+
+All tuning used the bike shop, so the same code was also tried on an invented dental clinic: 13 questions with an answer and 7 without. Result: 12 of 13 answered, 7 of 7 declined (before the last prompt line was added). This found three faults the shop could not show, all fixed:
+
+- The prompt's own example price was repeated to patients. The fact check held it back, but it spoiled an answer. A test now keeps prices out of the prompt.
+- A cancellation rule was applied the wrong way round. The bot now states a rule with its numbers, so the visitor can check it.
+- The bot agreed to a service the content never mentions (found in the shop suite). It now treats that as missing information.
+
+**Try every new client's ten most common questions before going live.** That is the test that counts.
 
 ## Retrieval
 

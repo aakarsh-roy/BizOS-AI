@@ -80,7 +80,7 @@ async def run_case(shop, case) -> dict:
 
 
 def has(text: str, needle: str) -> bool:
-    text, needle = (re.sub(r"[\s\u2011-\u2013]+", lambda m: " " if m[0].isspace() else "-", v.lower().replace("\u2019", "'")) for v in (text, needle))
+    text, needle = (re.sub(r"[\s\u2011-\u2013]+", lambda m: " " if m[0].isspace() else "-", v.lower().replace("\u2019", "'").replace("\u202f%", "%").replace(" %", "%")) for v in (text, needle))
     return needle in text or needle.replace(",", "") in text.replace(",", "")
 
 

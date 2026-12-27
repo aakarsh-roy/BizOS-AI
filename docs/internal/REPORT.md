@@ -32,11 +32,11 @@ See `CHANGELOG.md`. Merge commits on `master`:
 | Item | Result | Evidence |
 |---|---|---|
 | Fresh clone to running, seeded app in under 10 minutes | Done: about 95 seconds with base images present | Clone, `init-env.sh`, `docker compose up --build`, seed, 6 pages answered 200 |
-| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 430 backend, 70 frontend, 38 widget, 14 E2E (38 with all browsers in CI) |
+| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 431 backend, 70 frontend, 38 widget, 14 E2E (38 with all browsers in CI) |
 | E2E of the full journey | Done | `e2e/tests/journey.spec.mjs`, 16 seconds |
 | Isolation tests on every endpoint | Done | `backend/tests/test_isolation.py`. A route without an entry fails. Removing the filter on purpose failed 36 tests |
 | No high or critical vulnerabilities, no secrets | Done, one accepted | npm: 0. Python: 1 without a fix, in an unused module. gitleaks: none |
-| Evals | Done with the default model run locally | Final code: 97.7% answered with the right source, 100% declined, 0 leaks, 0 unauthorized actions. See `backend/evals/README.md` |
+| Evals | Done with the default model run locally | Final code: 93.2% answered with the right source, 100% declined, 0 leaks, 0 unauthorized actions. See `backend/evals/README.md` |
 | Lighthouse 90+ | Done | Desktop 100 in all. Mobile performance 95 to 98 in five runs, others 100 |
 | No serious accessibility violation in the dashboard | Done | axe on 23 pages, light and dark, 360 and 1440 px |
 | Load test at 50 conversations | Done | 0 failures of 250, `docs/LOAD_TEST.md` |
@@ -49,6 +49,7 @@ See `CHANGELOG.md`. Merge commits on `master`:
 ## 4. Not done, or weak
 
 - **Not tested against live services:** hosted Groq and Gemini, Stripe, Razorpay, Atlas Vector Search, a real SMTP provider, real phones, a real screen reader.
+- The model can misapply a rule or leave out a detail. On a business it was not tuned on it answered 12 of 13 questions right.
 - The fact check compares prices, numbers of two or more digits, times and contact details. A wrong sentence without them can pass.
 - P2 not built: WhatsApp bot (only a link), dashboard in other languages, greeting rules beyond a delay.
 - No two-factor sign-in or single sign-on.
