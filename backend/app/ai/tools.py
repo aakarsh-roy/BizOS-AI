@@ -1,6 +1,7 @@
 """Actions the bot can take. Arguments are validated here; the workspace comes from the session, never from the model."""
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -22,6 +23,7 @@ class ToolContext:
     channel: str
     allowed: list[str]
     visitor_text: str  # everything the visitor has typed in this conversation
+    message: str = ""  # the latest one
     test: bool = False
     handoff_requested: bool = False
     hits: list[Hit] = field(default_factory=list)
@@ -100,11 +102,25 @@ def definitions(names: list[str]) -> list[dict]:
     return [{"name": n, "description": SPECS[n][1], "parameters": SPECS[n][2]} for n in names]
 
 
+_ASKS = re.compile(r"\?\s*$|^\W*(what|when|where|which|who|why|how|do|does|did|is|are|can|could|will|would|kya|kab|kaise|kitn\w+|kahan|kaun)\b", re.I)
+_WANTS_TEAM = re.compile(
+    r"\b(ticket|complain\w*|report\w*|record|log|problem|issue|broken|damaged|defective|faulty|wrong|missing|not working|stopped working|refund me|help me|forward|pass (it|this|that|my)|"
+    r"tell (them|the team)|let (them|the team) know|person|human|agent|someone|somebody|anyone|anybody|staff|manager|owner|representative|call me|contact me|talk|speak|insaan|shikayat|kharab|baat)\b"
+    r"|शिकायत|खराब|टूट|इंसान|बात|समस्या", re.I)
+
+
+def _only_a_question(message: str) -> bool:
+    """True for "What is the price?". Opening a ticket or calling a person then needs the visitor's yes first."""
+    return bool(_ASKS.search(message)) and not _WANTS_TEAM.search(message)
+
+
 async def run_tool(ctx: ToolContext, name: str, raw_args: str) -> dict:
     """Validate, authorize and run one tool call. The result goes back to the model, never straight to the visitor."""
     if name not in ctx.allowed or name not in SPECS:
         log.warning("tool call refused", extra={"tool": name[:60]})
         return {"ok": False, "error": "This action is not available."}
+    if name in ("create_ticket", "request_human") and _only_a_question(ctx.message):
+        return {"ok": False, "error": "The visitor only asked a question and did not ask for this. Answer it, or say you do not know and offer to pass it on."}
     args: Any
     try:
         args = SPECS[name][0].model_validate(json.loads(raw_args or "{}"))

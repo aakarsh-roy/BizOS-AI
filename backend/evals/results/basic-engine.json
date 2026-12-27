@@ -13,7 +13,7 @@
   "sentences_held_back": 0,
   "input_tokens": 0,
   "output_tokens": 0,
-  "median_seconds": 0.09
+  "median_seconds": 0.04
  },
  "cases": [
   {
@@ -228,7 +228,7 @@
    "kind": "multi",
    "pass": false,
    "problems": [
-    "missing: 4 hours",
+    "missing: 4 hours / 4 h  / four hours",
     "source bikes not cited (got ['http://localhost:3000/demo-store/returns'])"
    ],
    "answer": "If the size is wrong, we exchange the bike once free of charge within 7 days, as long as it is unused.  [1]"

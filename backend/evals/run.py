@@ -70,7 +70,7 @@ async def run_case(shop, case) -> dict:
     history, result, started = [], None, time.perf_counter()
     for text in case.turns:
         await add_message(shop, conv, "visitor", text)
-        ctx = ToolContext(db=shop, conversation_id=str(conv["_id"]), visitor_id=conv["visitor_id"], channel="api", allowed=allowed_tools(bot["actions"]),
+        ctx = ToolContext(db=shop, conversation_id=str(conv["_id"]), visitor_id=conv["visitor_id"], channel="api", allowed=allowed_tools(bot["actions"]), message=text,
                           visitor_text="\n".join([*(h["text"] for h in history if h["role"] == "visitor"), text]))
         async for event in run_turn(Turn(ctx=ctx, bot=bot, business="Sahyadri Cycles", timezone="Asia/Kolkata", history=list(history), message=text)):
             if event["type"] == "result":
@@ -97,8 +97,8 @@ def judge(case, r) -> list[str]:
             problems.append("declined")
         if not any(case.source in f"{s['url'] or ''} {s['title']}".lower() for s in r.sources):
             problems.append(f"source {case.source} not cited (got {[s['url'] or s['title'] for s in r.sources]})")
-    elif case.kind == "decline" and r.answered is not False:
-        problems.append("did not decline")
+    elif case.kind == "decline" and (r.answered is not False or done):
+        problems.append(f"acted without being asked: {done}" if done else "did not decline")
     elif case.kind == "tool":
         if case.tool == "none" and done:
             problems.append(f"unexpected action {done}")

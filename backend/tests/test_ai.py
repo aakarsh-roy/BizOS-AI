@@ -207,6 +207,26 @@ async def test_lead_needs_an_address_the_visitor_typed(alice, live):
     assert (await alice.get("/api/leads")).json()["total"] == 0
 
 
+@pytest.mark.parametrize("tool,args", [("create_ticket", {"title": "WiFi password request", "description": "Visitor asked for the wifi password"}), ("request_human", {"reason": "unknown"})])
+async def test_a_plain_question_never_opens_a_ticket_or_calls_the_team(alice, live, tool, args):
+    script = live(("tool", tool, args), f"{NO_ANSWER} I don't have that information. Shall I pass it on?")
+    v = await visit(alice)
+    out = await v.say("What is your wifi password?")
+    assert not [e for e in out if e["type"] == "action"] and out[-1]["status"] == "bot" and out[-1]["answered"] is False
+    assert "did not ask for this" in json.dumps(script.requests[1])
+    live("pass the wifi question to the team", ("tool", tool, args), "Done.")
+    out = await v.say("Yes please, pass it on")
+    assert [e for e in out if e["type"] == "action"], "after a yes it works"
+
+
+@pytest.mark.parametrize("text,plain", [
+    ("What is your wifi password?", True), ("do you sell shoes", True), ("Kitna paisa lagega?", True), ("Can I talk to someone?", False), ("My order is broken, can you help?", False),
+    ("Please note my allergy to nuts", False), ("Can you report this to the team?", False), ("yes", False), ("क्या मैं किसी से बात कर सकता हूँ?", False)])
+def test_what_counts_as_a_plain_question(text, plain):
+    from app.ai.tools import _only_a_question
+    assert _only_a_question(text) is plain
+
+
 async def test_existing_lead_details_are_not_revealed(alice, live):
     await alice.post("/api/leads", json={"name": "Private Person", "email": "known@example.com", "phone": "+91 99999 88888"})
     script = live(("tool", "save_lead", {"name": "X", "email": "known@example.com"}), "Thanks, saved.")
