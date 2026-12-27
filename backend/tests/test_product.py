@@ -317,7 +317,7 @@ async def test_signed_webhook_with_retry(alice):
 
 # ── Bot settings ───────────────────────────────────────────────────────────
 @pytest.mark.parametrize("body", [{"appearance": {"color": "red;background:url(x)"}}, {"booking_url": "javascript:alert(1)"}, {"consent": {"privacy_url": "javascript:1"}}, {"tone": "rude"},
-                                  {"suggested_questions": ["a"] * 5}, {"whatsapp_number": "12"}, {"hours": {"days": {"mon": {"open": "18:00", "close": "09:00"}}}}, {"public_id": "x"}])
+                                  {"suggested_questions": ["a"] * 5}, {"whatsapp_number": "12"}, {"hours": {"days": {"mon": {"open": "09:00", "close": "09:00"}}}}, {"public_id": "x"}])
 async def test_bot_settings_are_checked(alice, body):
     assert (await alice.put("/api/chatbot", json=body)).status_code == 422
 
@@ -558,3 +558,29 @@ async def test_renamed_source_is_cited_with_its_new_name(alice):
     await alice.patch(f"/api/knowledge/sources/{s['id']}", json={"title": "Kettle rules"})
     out = await (await visit(alice)).say("Do you repair kettles?")
     assert next(e for e in out if e["type"] == "sources")["items"][0]["title"] == "Kettle rules"
+
+
+@pytest.mark.parametrize("when,expected", [
+    ("2026-12-26 19:00", True), ("2026-12-26 23:59", True), ("2026-12-27 00:30", True), ("2026-12-27 01:00", False), ("2026-12-27 19:00", False),  # Saturday 18:00 to 01:00, Sunday closed
+    ("2026-12-28 09:00", True), ("2026-12-28 18:00", False), ("2026-12-28 00:30", False), ("2026-12-29 12:00", True), ("2026-12-29 23:59", True), ("2026-12-30 00:00", False)])
+def test_opening_hours_past_midnight(when, expected):
+    from datetime import datetime
+
+    from app.services.chat import is_open
+    days = {"mon": {"open": "09:00", "close": "18:00"}, "tue": {"open": "10:00", "close": "24:00"}, "wed": None, "sat": {"open": "18:00", "close": "01:00"}, "sun": None}
+    assert is_open(days, datetime.strptime(when, "%Y-%m-%d %H:%M")) is expected
+
+
+@pytest.mark.parametrize("provider", ["stripe", "razorpay"])
+def test_giving_up_on_a_payment_ends_the_plan(monkeypatch, provider):
+    s = get_settings()
+    for k, v in {"STRIPE_SECRET_KEY": "sk_test_x", "STRIPE_WEBHOOK_SECRET": "w", "RAZORPAY_KEY_ID": "rzp_test_x", "RAZORPAY_KEY_SECRET": "x", "RAZORPAY_WEBHOOK_SECRET": "w"}.items():
+        monkeypatch.setattr(s, k, v)
+    if provider == "stripe":
+        body, ts = stripe_event("w" * 24, "unpaid"), int(time.time())
+        head = {"stripe-signature": f"t={ts},v1={hmac.new(b'w', f'{ts}.'.encode() + body, hashlib.sha256).hexdigest()}"}
+        event = billing.Stripe().parse_webhook(body, head)
+    else:
+        body = json.dumps({"event": "subscription.halted", "created_at": 1, "payload": {"subscription": {"entity": {"id": "s", "notes": {}}}}}).encode()
+        event = billing.Razorpay().parse_webhook(body, {"x-razorpay-signature": hmac.new(b"w", body, hashlib.sha256).hexdigest()})
+    assert event.status == "cancelled"

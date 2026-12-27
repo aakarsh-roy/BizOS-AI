@@ -32,7 +32,7 @@ See `CHANGELOG.md`. Merge commits on `master`:
 | Item | Result | Evidence |
 |---|---|---|
 | Fresh clone to running, seeded app in under 10 minutes | Done: about 95 seconds with base images present | Clone, `init-env.sh`, `docker compose up --build`, seed, 6 pages answered 200 |
-| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 416 backend, 69 frontend, 38 widget, 13 E2E (37 with all browsers in CI) |
+| Lint, types, unit, integration, E2E, build, locally and in CI | Done | 429 backend, 70 frontend, 38 widget, 14 E2E (38 with all browsers in CI) |
 | E2E of the full journey | Done | `e2e/tests/journey.spec.mjs`, 16 seconds |
 | Isolation tests on every endpoint | Done | `backend/tests/test_isolation.py`. A route without an entry fails. Removing the filter on purpose failed 36 tests |
 | No high or critical vulnerabilities, no secrets | Done, one accepted | npm: 0. Python: 1 without a fix, in an unused module. gitleaks: none |
@@ -52,9 +52,8 @@ See `CHANGELOG.md`. Merge commits on `master`:
 - The fact check compares prices, numbers of two or more digits, times and contact details. A wrong sentence without them can pass.
 - P2 not built: WhatsApp bot (only a link), dashboard in other languages, greeting rules beyond a delay.
 - No two-factor sign-in or single sign-on.
-- Opening hours: one span a day, not past midnight.
+- Opening hours: one span a day.
 - Text typed in a form is lost if the session ends before saving.
-- If a payment provider gives up on a subscription without cancelling it, the paid plan stays.
 - Install steps for WordPress, Shopify, Wix and Webflow were written from memory and not tried.
 - Prices on the public page are proposals.
 

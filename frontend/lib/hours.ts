@@ -23,18 +23,27 @@ export function timeLabel(time: string): string {
 }
 
 /** Half-hour steps, plus a saved time that falls between them. */
-export function timeOptions(kind: "open" | "close", current: string): { value: string; label: string }[] {
+export function timeOptions(kind: "open" | "close", current: string, opens?: string): { value: string; label: string }[] {
   const times = Array.from({ length: 49 }, (_, step) => {
     const hour = String(Math.floor(step / 2)).padStart(2, "0");
     return `${hour}:${step % 2 ? "30" : "00"}`;
   }).filter((time) => (kind === "open" ? time !== "24:00" : time !== "00:00"));
   if (!times.includes(current)) times.push(current);
-  return times.sort().map((value) => ({ value, label: timeLabel(value) }));
+  times.sort();
+  if (!opens) return times.map((value) => ({ value, label: timeLabel(value) }));
+  // Closing times after midnight belong to the next day and come last.
+  const later = times.filter((time) => time > opens);
+  const nextDay = times.filter((time) => time < opens);
+  return [
+    ...later.map((value) => ({ value, label: timeLabel(value) })),
+    ...nextDay.map((value) => ({ value, label: timeLabel(value) })),
+    ...(current === opens ? [{ value: current, label: timeLabel(current) }] : []),
+  ];
 }
 
-/** Times are zero-padded, so comparing the text compares the time. */
+/** An earlier closing time means after midnight, so only equal times are a mistake. */
 export function dayProblem(day: DayHours): string | undefined {
-  return day && day.open >= day.close ? "Closing time must be after opening time." : undefined;
+  return day && day.open === day.close ? "Opening and closing time cannot be the same." : undefined;
 }
 
 /** Problems by field name, in the same form the API uses. */

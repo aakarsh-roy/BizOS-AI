@@ -105,7 +105,8 @@ class Stripe:
         if not event["type"].startswith("customer.subscription."):
             return None
         sub = event["data"]["object"]
-        status = {"active": "active", "trialing": "active", "past_due": "past_due", "unpaid": "past_due"}.get(sub["status"], "cancelled")
+        # "unpaid" means Stripe has given up on the retries.
+        status = {"active": "active", "trialing": "active", "past_due": "past_due"}.get(sub["status"], "cancelled")
         if sub["status"] == "incomplete":
             return None
         if event["type"].endswith("deleted"):
@@ -143,7 +144,7 @@ class Razorpay:
         event = json.loads(body)
         kind = event.get("event", "")
         status = {"subscription.activated": "active", "subscription.charged": "active", "subscription.resumed": "active", "subscription.pending": "past_due",
-                  "subscription.halted": "past_due", "subscription.cancelled": "cancelled", "subscription.completed": "cancelled"}.get(kind)
+                  "subscription.halted": "cancelled", "subscription.cancelled": "cancelled", "subscription.completed": "cancelled"}.get(kind)
         if not status:
             return None
         sub = event["payload"]["subscription"]["entity"]

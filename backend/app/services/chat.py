@@ -29,6 +29,15 @@ def message_view(m: dict) -> dict:
             "actions": m.get("actions") if not m.get("legacy") else [], "feedback": m.get("feedback"), "answered": m.get("answered"), "created_at": m["created_at"]}
 
 
+def is_open(days: dict, t: datetime) -> bool:
+    """Whether the shop is open at local time `t`. A day whose closing time is earlier than its opening time runs past midnight."""
+    clock = t.strftime("%H:%M")
+    today, yesterday = days.get(DAYS[t.weekday()]), days.get(DAYS[t.weekday() - 1])
+    if today and today["open"] <= clock and (clock < today["close"] or today["close"] < today["open"]):
+        return True
+    return bool(yesterday and yesterday["close"] < yesterday["open"] and clock < yesterday["close"])
+
+
 def away_message(bot: dict, timezone: str) -> str | None:
     hours = bot.get("hours") or {}
     if not hours.get("enabled"):
@@ -37,8 +46,7 @@ def away_message(bot: dict, timezone: str) -> str | None:
         t = datetime.now(ZoneInfo(timezone))
     except (ZoneInfoNotFoundError, ValueError):
         t = datetime.now(ZoneInfo("UTC"))
-    day = (hours.get("days") or {}).get(DAYS[t.weekday()])
-    if day and day["open"] <= t.strftime("%H:%M") < day["close"]:
+    if is_open(hours.get("days") or {}, t):
         return None
     return hours.get("away_message") or "We are closed right now and will reply when we open."
 

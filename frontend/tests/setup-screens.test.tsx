@@ -77,6 +77,15 @@ describe("opening hours", () => {
     expect(values("close", "18:15").slice(35, 38)).toEqual(["18:00", "18:15", "18:30"]);
   });
 
+  it("offers closing times after midnight, after the later ones", () => {
+    const options = timeOptions("close", "01:00", "18:00");
+    expect(options[0].label).toBe("6:30 pm");
+    const values = options.map((option) => option.value);
+    expect(values.indexOf("01:00")).toBeGreaterThan(values.indexOf("24:00"));
+    expect(options.some((option) => option.value === "18:00")).toBe(false);
+    expect(hoursProblems({ ...days, mon: { open: "18:00", close: "01:00" } })).toEqual({});
+  });
+
   it("copies one day to the open days only", () => {
     const next = copyToOpenDays({ ...days, mon: { open: "10:00", close: "20:00" } }, "mon");
     expect(next.fri).toEqual({ open: "10:00", close: "20:00" });
@@ -89,11 +98,11 @@ describe("opening hours", () => {
       return <HoursEditor days={value} onChange={setValue} errors={hoursProblems(value)} />;
     }
     render(<Editor />);
-    await userEvent.selectOptions(screen.getByLabelText("Monday: closes at"), "08:00");
-    expect(screen.getByLabelText("Monday: closes at")).toHaveAccessibleDescription("Closing time must be after opening time.");
+    await userEvent.selectOptions(screen.getByLabelText("Monday: opens at"), "18:00");
+    expect(screen.getByLabelText("Monday: closes at")).toHaveAccessibleDescription("Opening and closing time cannot be the same.");
     await userEvent.click(screen.getByLabelText("Monday"));
     expect(screen.queryByLabelText("Monday: closes at")).not.toBeInTheDocument();
-    expect(screen.queryByText("Closing time must be after opening time.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Opening and closing time cannot be the same.")).not.toBeInTheDocument();
   });
 });
 
