@@ -11,14 +11,17 @@ interface Look {
 
 type ButtonProps = ComponentProps<"button"> & Look & { loading?: boolean };
 
-export function Button({ variant, size, loading, disabled, className, children, type = "button", ...props }: ButtonProps) {
+export function Button({ variant, size, loading, disabled, className, children, onClick, type = "button", ...props }: ButtonProps) {
   return (
     <button
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
+      // Not the disabled attribute: that would drop keyboard focus from the button in the middle of the work.
+      aria-disabled={loading || undefined}
       aria-busy={loading || undefined}
       className={buttonClass({ variant, size, className })}
       {...props}
+      onClick={loading ? (event) => event.preventDefault() : onClick}
     >
       {loading && (
         <span className="absolute inset-0 grid place-items-center">

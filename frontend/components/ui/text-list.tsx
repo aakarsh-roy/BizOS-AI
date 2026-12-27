@@ -39,10 +39,20 @@ export function TextList({
 }: TextListProps) {
   const id = useId();
   const list = useRef<HTMLDivElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
 
   const add = () => {
     onChange([...values, ""]);
     requestAnimationFrame(() => list.current?.querySelector<HTMLInputElement>("li:last-child input")?.focus());
+  };
+
+  /** The button that was pressed goes away with the last row, so the keyboard moves on to what is left. */
+  const remove = (index: number) => {
+    onChange(values.filter((_, at) => at !== index));
+    requestAnimationFrame(() => {
+      const rows = list.current?.querySelectorAll<HTMLElement>("li button");
+      (rows?.[Math.min(index, rows.length - 1)] ?? addButton.current)?.focus();
+    });
   };
 
   return (
@@ -73,7 +83,7 @@ export function TextList({
                     </div>
                     <IconButton
                       label={`Remove ${itemLabel.toLowerCase()} ${index + 1}`}
-                      onClick={() => onChange(values.filter((_, at) => at !== index))}
+                      onClick={() => remove(index)}
                     >
                       <X />
                     </IconButton>
@@ -91,7 +101,7 @@ export function TextList({
         )}
       </div>
       {values.length < max && (
-        <Button size="sm" variant="secondary" onClick={add} className="mt-2.5">
+        <Button ref={addButton} size="sm" variant="secondary" onClick={add} className="mt-2.5">
           <Plus aria-hidden="true" /> {addLabel}
         </Button>
       )}

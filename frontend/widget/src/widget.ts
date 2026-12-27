@@ -438,8 +438,9 @@ export class Widget {
       const question = [...list].reverse().find((m) => m.role === "visitor");
       anchor = question && this._nodes.get(question.key)?.el;
     }
+    // A chat that has not started begins with the welcome text, also when the suggestions do not fit.
     const { scrollHeight } = this._log;
-    this._log.scrollTop = end || !anchor ? scrollHeight : Math.min(scrollHeight, anchor.offsetTop - 12);
+    this._log.scrollTop = end ? scrollHeight : anchor ? anchor.offsetTop - 12 : list.length && scrollHeight;
   }
 
   private _watching() {

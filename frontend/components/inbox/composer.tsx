@@ -4,12 +4,10 @@ import { SendHorizontal } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
+import { drafts } from "@/lib/replies";
 
 const MAX = 4000;
 const TALLEST_PX = 160;
-
-/** Unsent text per conversation, so looking at another chat does not lose it. */
-const drafts = new Map<string, string>();
 
 interface ComposerProps {
   conversationId: string;

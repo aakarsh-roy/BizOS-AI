@@ -251,6 +251,10 @@
   & > * + * {
     margin-top: 0.625rem;
   }
+  & p,
+  & li {
+    unicode-bidi: plaintext;
+  }
   & ul {
     list-style: disc;
     padding-left: 1.25rem;

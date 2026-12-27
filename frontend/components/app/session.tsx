@@ -5,6 +5,7 @@ import { createContext, use, useCallback, useEffect, useMemo, type ReactNode } f
 import { useSWRConfig } from "swr";
 import { useApi } from "@/hooks/use-api";
 import { api } from "@/lib/api";
+import { forgetReplies } from "@/lib/replies";
 import { signedIn } from "@/lib/signed-in";
 import { can, type Permission } from "@/lib/permissions";
 import type { Session, User, Workspace } from "@/types";
@@ -35,6 +36,7 @@ export function useLogout() {
     await api.post("/auth/logout").catch(() => undefined);
     signedIn.set(false);
     // The next person on this computer must not see cached data.
+    forgetReplies();
     await mutate(() => true, undefined, { revalidate: false });
     router.replace("/login");
   }, [mutate, router]);

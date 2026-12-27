@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { Problem } from "@/components/app/problem";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -17,10 +18,12 @@ interface AnswerFormProps {
   /** Where the answer goes. Without it, a new answer is added. */
   save?: (values: AnswerValues) => Promise<{ source: Source }>;
   submitLabel?: string;
+  /** Tells the page around it whether there is text that was not added yet. */
+  onTyped?: (typed: boolean) => void;
 }
 
 /** One question with the answer the owner wants visitors to get. */
-export function AnswerForm({ onAdded, initial, save, submitLabel = "Add this answer" }: AnswerFormProps) {
+export function AnswerForm({ onAdded, initial, save, submitLabel = "Add this answer", onTyped }: AnswerFormProps) {
   const form = useForm({
     initial: initial ?? { question: "", answer: "" },
     validate: ({ question, answer }) => ({
@@ -34,6 +37,12 @@ export function AnswerForm({ onAdded, initial, save, submitLabel = "Add this ans
       onAdded(source);
     },
   });
+
+  const typed = Boolean(form.values.question.trim() || form.values.answer.trim());
+  useEffect(() => {
+    onTyped?.(typed);
+    return () => onTyped?.(false);
+  }, [onTyped, typed]);
 
   return (
     <form onSubmit={form.handleSubmit} noValidate className="grid gap-4">

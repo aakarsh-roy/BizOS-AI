@@ -5,7 +5,8 @@ import hmac
 import io
 import json
 import time
-from datetime import timedelta
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -153,6 +154,20 @@ async def test_handoff_button_and_away_message(alice):
     assert (await v.http.post("/api/widget/handoff", json={"conversation_id": v.conversation_id})).status_code == 403
 
 
+async def test_waiting_people_come_first_on_every_page(alice):
+    waiting = []
+    for i in range(5):
+        v = await visit(alice)
+        await v.say("I want to talk to a real person" if i in (0, 2) else f"hello {i}")
+        waiting += [v.conversation_id] if i in (0, 2) else []
+    seen = []
+    for page in (1, 2, 3):
+        r = (await alice.get("/api/conversations", params={"page": page, "page_size": 2})).json()
+        assert r["total"] == 5
+        seen += [c["id"] for c in r["items"]]
+    assert seen[:2] == waiting[::-1] and len(set(seen)) == 5
+
+
 async def test_inbox_search_and_filters(alice):
     for text in ("hello from Nagpur", "hello from Surat"):
         await (await visit(alice)).say(text)
@@ -182,6 +197,15 @@ async def test_csv_export_is_safe_for_spreadsheets(alice):
     await alice.post("/api/leads", json={"name": '=HYPERLINK("http://evil")', "email": "a@example.com", "phone": "+91 98765 43210"})
     r = await alice.get("/api/leads/export.csv")
     assert r.headers["content-type"].startswith("text/csv") and "'=HYPERLINK" in r.text and "+91 98765 43210" in r.text and "'+91" not in r.text
+
+
+async def test_csv_export_has_dates_a_spreadsheet_reads(alice):
+    await alice.patch("/api/workspace", json={"timezone": "Asia/Kolkata"})
+    ticket = (await alice.post("/api/tickets", json={"title": "Late order", "description": "It is late"})).json()["ticket"]
+    await alice.patch(f"/api/tickets/{ticket['id']}", json={"status": "in_progress"})
+    row = (await alice.get("/api/tickets/export.csv")).text.splitlines()[1].split(",")
+    local = datetime.fromisoformat(ticket["created_at"]).astimezone(ZoneInfo("Asia/Kolkata"))
+    assert row[-1] == local.strftime("%Y-%m-%d %H:%M") and row[4] == "in progress"
 
 
 async def test_lead_life(alice):

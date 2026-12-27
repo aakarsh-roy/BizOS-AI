@@ -49,7 +49,7 @@ SHOW_PRICING=false
 ## Go live
 
 1. Put the one-line code from **Install** before `</body>` on every page, or use the platform steps shown there.
-2. Check **Install**: it turns to live once the chat was seen on the site.
+2. Check **Install**: it says *Your chatbot is live* once the chat was seen on the site.
 3. On a phone, ask a question, then ask for a person. Answer from the inbox together with the client's team.
 4. Invite the team, set the notification addresses, and turn on nightly backups.
 5. Leave them [USER_GUIDE.md](USER_GUIDE.md).
