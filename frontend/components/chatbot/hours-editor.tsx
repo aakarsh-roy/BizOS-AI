@@ -4,7 +4,7 @@ import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/choice";
 import { Select } from "@/components/ui/input";
-import { copyToOpenDays, DEFAULT_DAY, timeOptions, WEEKDAYS, type Days } from "@/lib/hours";
+import { copyToOpenDays, DEFAULT_DAY, timeLabel, timeOptions, WEEKDAYS, type Days } from "@/lib/hours";
 
 interface HoursEditorProps {
   days: Days;
@@ -45,7 +45,7 @@ export function HoursEditor({ days, onChange, errors }: HoursEditorProps) {
                       aria-label={`${name}: closes at`}
                       aria-invalid={error ? true : undefined}
                       aria-describedby={error ? `hours-${id}-error` : undefined}
-                      options={timeOptions("close", day.close)}
+                      options={timeOptions("close", day.close, day.open)}
                       value={day.close}
                       onChange={(event) => onChange({ ...days, [id]: { ...day, close: event.target.value } })}
                       className="min-w-0 flex-1 max-sm:[&_select]:pr-7 max-sm:[&_select]:pl-2.5 sm:max-w-36"
@@ -55,6 +55,9 @@ export function HoursEditor({ days, onChange, errors }: HoursEditorProps) {
                   <span className="text-sm text-muted">Closed</span>
                 )}
               </div>
+              {day && day.close < day.open && (
+                <p className="mb-1 text-sm text-muted sm:pl-[8.75rem]">Open past midnight, until {timeLabel(day.close)} the next day.</p>
+              )}
               {error && (
                 <p id={`hours-${id}-error`} className="mt-1 text-sm text-danger">
                   {error}

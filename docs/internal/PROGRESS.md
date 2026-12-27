@@ -13,7 +13,7 @@
 - Two-factor sign-in, single sign-on.
 
 ## Known issues
-- Opening hours: one span a day, none past midnight.
+- Opening hours: one span a day.
 - An AI answer stopped by the visitor is not counted in the cost estimate.
 - Plan limits on knowledge items can be passed by a few items when many are added at the same moment.
 - Atlas Vector Search, live Stripe and Razorpay, and real phones were not available for testing. Safari's and Firefox's engines and an emulated iPhone are tested in CI.

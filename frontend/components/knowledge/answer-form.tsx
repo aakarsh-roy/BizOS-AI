@@ -38,7 +38,8 @@ export function AnswerForm({ onAdded, initial, save, submitLabel = "Add this ans
     },
   });
 
-  const typed = Boolean(form.values.question.trim() || form.values.answer.trim());
+  const typed =
+    form.values.question.trim() !== (initial?.question ?? "").trim() || form.values.answer.trim() !== (initial?.answer ?? "").trim();
   useEffect(() => {
     onTyped?.(typed);
     return () => onTyped?.(false);

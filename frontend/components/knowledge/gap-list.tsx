@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useSession } from "@/components/app/session";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog } from "@/components/ui/dialog";
+import { GuardedDialog } from "@/components/ui/guarded-dialog";
 import { Pagination } from "@/components/ui/pagination";
 import { EmptyState, ErrorState, SkeletonRows } from "@/components/ui/states";
 import { useToast } from "@/components/ui/toast";
@@ -25,6 +25,7 @@ interface GapListProps {
 export function GapList({ gaps: { data, error, reload }, onPage }: GapListProps) {
   const toast = useToast();
   const [answering, setAnswering] = useState<KnowledgeGap | null>(null);
+  const [typed, setTyped] = useState(false);
 
   // The last question of a page is gone, so that page no longer exists.
   const done = () => {
@@ -52,7 +53,8 @@ export function GapList({ gaps: { data, error, reload }, onPage }: GapListProps)
       {data && (
         <Pagination page={data.page} pageSize={data.page_size} total={data.total} onChange={onPage} className="border-t border-line" />
       )}
-      <Dialog
+      <GuardedDialog
+        unsaved={typed}
         open={answering !== null}
         onOpenChange={() => setAnswering(null)}
         title="Add an answer"
@@ -62,6 +64,7 @@ export function GapList({ gaps: { data, error, reload }, onPage }: GapListProps)
           <AnswerForm
             initial={{ question: answering.topic, answer: "" }}
             submitLabel="Add answer"
+            onTyped={setTyped}
             save={(values) => api.post(`/knowledge/gaps/${answering.id}/answer`, values)}
             onAdded={() => {
               toast.success("Answer added");
@@ -70,7 +73,7 @@ export function GapList({ gaps: { data, error, reload }, onPage }: GapListProps)
             }}
           />
         )}
-      </Dialog>
+      </GuardedDialog>
     </Card>
   );
 }

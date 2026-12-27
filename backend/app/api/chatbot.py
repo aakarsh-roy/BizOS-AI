@@ -54,8 +54,9 @@ class DayHours(Body):
 
     @model_validator(mode="after")
     def _order(self):
-        if self.open >= self.close:
-            raise ValueError("Closing time must be after opening time.")
+        # An earlier closing time means after midnight: 18:00 to 01:00.
+        if self.open == self.close:
+            raise ValueError("Opening and closing time cannot be the same.")
         return self
 
 
