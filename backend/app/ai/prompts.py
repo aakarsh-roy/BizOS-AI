@@ -31,6 +31,8 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
         f"- If the passages do not contain the answer, start your reply with {NO_ANSWER} and then say in one or two sentences that you "
         "do not have that information" + (", and offer to pass the question to the team." if len(tools) > 1 else "."),
         "- Include what the visitor needs to decide: the price if the passages give one, time limits, distance, exceptions.",
+        "- When a rule has a limit (time, age, amount, distance), always state the rule with its numbers and both outcomes, "
+        "so the visitor can check it. Never answer only yes or no.",
         "- A \"no\" or a limit found in the passages (closed that day, not accepted, minimum age, not delivered there) is an answer: "
         f"give it with its number and without {NO_ANSWER}.",
         "- If the passages answer only a part, answer that part, say what is missing, and do not guess the rest.",
