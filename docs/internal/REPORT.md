@@ -16,6 +16,7 @@
 
 See `CHANGELOG.md`. Merge commits on `master`:
 
+- [`2818d73`](https://github.com/aakarsh-roy/BizOS-AI/commit/2818d73148a79f61e51523a78ccd6621d3e1e462) merge: no unrequested tickets or handoffs
 - [`955876c`](https://github.com/aakarsh-roy/BizOS-AI/commit/955876c6b2e8a0248d2baf2c19eb45ede8b61c38) merge: product review fixes and waiting chats first
 - [`520208c`](https://github.com/aakarsh-roy/BizOS-AI/commit/520208c0c1b9175098471bd00a79c08e6d1f3a86) merge: live takeover, more browsers, plan downgrade
 - [`d305c1f`](https://github.com/aakarsh-roy/BizOS-AI/commit/d305c1f40a1037d60055829b3b442a2c35bf555f) merge: release 1.0.0
