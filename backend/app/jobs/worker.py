@@ -34,6 +34,9 @@ async def _run(job: dict, last_attempt: bool) -> None:
     elif kind == "knowledge_gap":
         from app.services.gaps import record_gap
         await record_gap(db, p["question"], p["query"], p.get("conversation_id"))
+    elif kind == "weekly_email":
+        from app.services.reports import send_weekly_email
+        await send_weekly_email(db, p["monday"])
     elif kind == "retention":
         from app.services.privacy import apply_retention
         removed = await apply_retention(db, p["days"])
@@ -89,6 +92,9 @@ async def schedule_due_work() -> None:
             await db.sources.update_one({"_id": src["_id"]}, {"$set": {"resync": "off", "next_sync_at": None}})
             continue
         await system.enqueue_job("ingest", src["company_id"], {"source_id": str(src["_id"])}, key=f"ingest:{src['_id']}")
+    if await system.take_turn("weekly_email", 900):
+        from app.services.reports import schedule_weekly_emails
+        await schedule_weekly_emails()
     if await system.take_turn("retention", 86400):
         for ws in await system.workspaces_with_retention():
             await system.enqueue_job("retention", str(ws["_id"]), {"days": ws["retention_days"]}, key=f"retention:{ws['_id']}")

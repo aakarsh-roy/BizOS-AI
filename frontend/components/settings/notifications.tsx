@@ -15,12 +15,13 @@ import { checkEmail } from "@/lib/validate";
 import type { Workspace } from "@/types";
 
 type Notifications = Workspace["notifications"];
-type Kind = "on_lead" | "on_ticket" | "on_handoff";
+type Kind = "on_lead" | "on_ticket" | "on_handoff" | "weekly";
 
 const KINDS: { key: Kind; label: string; hint: string }[] = [
   { key: "on_handoff", label: "A visitor wants a person", hint: "Sent at once, so you can answer while they are still there." },
   { key: "on_lead", label: "New lead", hint: "A visitor left contact details." },
   { key: "on_ticket", label: "New ticket", hint: "The chatbot or your team created a ticket." },
+  { key: "weekly", label: "Your week", hint: "Every Monday morning: chats, leads and the questions your chatbot could not answer." },
 ];
 
 export function NotificationSettings() {
@@ -38,7 +39,7 @@ export function NotificationSettings() {
 
   return (
     <>
-      <PageHeader title="Notifications" description="Emails about things that need you." />
+      <PageHeader title="Notifications" description="Emails about things that need you, and your week in numbers." />
       <div className="grid gap-6">
         <Panel title="Send an email for">
           <div className="grid gap-5">

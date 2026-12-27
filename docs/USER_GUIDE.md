@@ -17,6 +17,8 @@ The orange mark always means one thing: **someone is waiting for a person**.
 
 You also get an email when someone is waiting. Change who gets it under **Settings, Notifications**.
 
+Every Monday morning an email sums up the week: chats, leads, and the questions your chatbot could not answer. Weeks without visitors are skipped.
+
 Good to know: *Search all messages* looks through every chat, not only names. Test chats from the dashboard are not in the list, unless you choose them under *Filters*.
 
 ## Leads and tickets

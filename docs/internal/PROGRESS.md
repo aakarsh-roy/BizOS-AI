@@ -5,6 +5,7 @@
 - P0: tenant data layer with an isolation matrix over every route; rotating cookie sessions; durable import with retries; SSRF-safe importer; hybrid search; fact guard; evals; rebuilt widget; design system and every screen; onboarding; inbox, tickets, leads.
 - P1: handoff, team, roles, invitations, activity log, email, signed webhooks, unanswered questions, feedback, analytics, written answers, scheduled refresh, billing adapters, white label, privacy tools.
 - From P2: opening hours and away message, greeting delay, booking link, WhatsApp link, REST API with keys, operator panel.
+- Weekly summary email on Monday morning, in the workspace's time zone.
 - Containers, HTTPS proxy, backups, CI, E2E, accessibility tests, handover documents.
 - Independent backend review: 1 critical, 5 high and 8 medium findings fixed with regression tests.
 
