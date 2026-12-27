@@ -71,5 +71,5 @@ Sign in at http://localhost:3000/login with `demo@example.com`. The shop is at h
 1. **WhatsApp channel.** Indian shops live there, and the inbox and engine are ready for a second channel.
 2. **Two-factor sign-in.** The first question of any larger client.
 3. **Suggested answers for agents** in the inbox, from the same knowledge. Cheap to add, saves time daily.
-4. **Two visits a day for shops that close at lunch:** several opening spans per day, and holidays.
+4. **Split opening hours and holidays**, for clinics and shops that close at midday.
 5. **Dashboard in Hindi**, then other languages. The widget already has the pattern.
