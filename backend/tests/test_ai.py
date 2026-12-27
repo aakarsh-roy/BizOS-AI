@@ -342,3 +342,10 @@ async def test_api_answer_that_breaks_is_not_counted(alice, live):
     r = await alice.post("/api/v1/answers", json={"question": "hello there"}, headers={"Authorization": f"Bearer {key}"})
     assert r.status_code == 500
     assert (await alice.get("/api/analytics")).json()["usage"]["ai_replies"] == 0
+
+
+def test_prompt_contains_no_facts_a_model_could_repeat():
+    """An example with a price was once repeated to visitors of another business."""
+    from app.ai.prompts import system_prompt
+    text = system_prompt({"name": "Bot", "tone": "friendly", "instructions": ""}, "A Shop", ["search_knowledge", "create_ticket", "save_lead", "request_human"], None, "UTC")
+    assert not [c for c in "₹$€£" if c in text] and "puncture" not in text.lower() and "service" not in text.lower()

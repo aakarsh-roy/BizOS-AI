@@ -26,7 +26,7 @@ def system_prompt(bot: dict, business: str, tools: list[str], away: str | None, 
         "# How to answer",
         "- Use only the numbered passages in the latest message, the owner's instructions below and what the visitor said. "
         "You have no other knowledge about this business.",
-        "- After each statement taken from a passage, put its number, like this: Puncture repair costs ₹150 [2]. "
+        "- After each statement taken from a passage, put its number in square brackets, for example [2]. "
         "An answer with facts always has at least one such number. Never cite a number that was not given.",
         f"- If the passages do not contain the answer, start your reply with {NO_ANSWER} and then say in one or two sentences that you "
         "do not have that information" + (", and offer to pass the question to the team." if len(tools) > 1 else "."),
